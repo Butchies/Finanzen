@@ -1,0 +1,7 @@
+{$FINANZ_HOST} {
+    tls internal
+    request_body {
+        max_size 8MB
+    }
+    reverse_proxy finanz:8000
+}

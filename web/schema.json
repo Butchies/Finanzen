@@ -1,0 +1,79 @@
+{
+  "fields": [
+    "B*Grundgehalt / Stundenlohn",
+    "B*Zuschläge (steuerpflichtig)",
+    "B*Überstunden",
+    "B Prämie / Bonus",
+    "B Urlaubsgeld",
+    "B Weihnachtsgeld / 13. Gehalt",
+    "B AG-Anteil VWL",
+    "B Geldwerter Vorteil (Dienstwagen, Sachbezug)",
+    "B Sonstige Bezüge",
+    "F*Steuerfreie Zuschläge (Nacht, Sonntag, Feiertag)",
+    "F Fahrtkosten / Jobticket",
+    "F Spesen / Verpflegung",
+    "F Kurzarbeitergeld",
+    "F Sonstige steuerfreie Zahlungen",
+    "S*Lohnsteuer",
+    "S*Solidaritätszuschlag",
+    "S*Kirchensteuer",
+    "V*Krankenversicherung (inkl. Zusatzbeitrag)",
+    "V*Pflegeversicherung",
+    "V*Rentenversicherung",
+    "V*Arbeitslosenversicherung",
+    "A*Betriebliche Altersvorsorge",
+    "A VWL-Sparbetrag",
+    "A Abzug geldwerter Vorteil",
+    "A Vorschuss / Abschlag",
+    "A Pfändung",
+    "A Jobrad / Leasing",
+    "A Kantine / Verpflegung",
+    "A Sonstige Abzüge"
+  ],
+  "cats": [
+    [
+      "Gehalt & Einkommen",
+      "gehalt|lohn|bezüge|rente|kindergeld"
+    ],
+    [
+      "Wohnen & Energie",
+      "miete|nebenkosten|stadtwerke|strom|abschlag|rundfunk|vattenfall"
+    ],
+    [
+      "Lebensmittel",
+      "rewe|edeka|aldi|lidl|kaufland|netto|penny|norma|bäcker"
+    ],
+    [
+      "Drogerie",
+      "dm\\b|rossmann"
+    ],
+    [
+      "Mobilität",
+      "tankstelle|aral|shell|esso|deutsche bahn|db vertrieb|kfz"
+    ],
+    [
+      "Versicherung",
+      "versicher|allianz|huk|krankenkasse"
+    ],
+    [
+      "Internet & Abos",
+      "telekom|vodafone|o2|1&1|netflix|spotify|disney|amazon prime"
+    ],
+    [
+      "Einkaufen",
+      "amazon|paypal|zalando|otto|ebay|ikea"
+    ],
+    [
+      "Bargeld",
+      "bargeld|geldautomat|auszahlung"
+    ],
+    [
+      "Sparen & Umbuchung",
+      "sparplan|tagesgeld|umbuchung|depot"
+    ],
+    [
+      "Sonstiges",
+      ""
+    ]
+  ]
+}

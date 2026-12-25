@@ -1,0 +1,24 @@
+services:
+  finanz:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      FINANZ_ORIGIN: https://${FINANZ_HOST:?FINANZ_HOST in .env setzen}
+      FINANZ_IMAP_HOST: ${FINANZ_IMAP_HOST:-}
+    volumes:
+      - finanzdaten:/data
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - finanz
+    ports:
+      - "443:443"
+    environment:
+      FINANZ_HOST: ${FINANZ_HOST}
+    volumes:
+      - ./web/Caddyfile:/etc/caddy/Caddyfile:ro
+      - zertifikate:/data
+volumes:
+  finanzdaten:
+  zertifikate:

@@ -4,3 +4,8 @@ FinanzDaten.*
 *.CSV
 *.ics
 *.cfg
+
+.env
+web/data/
+__pycache__/
+*.pyc

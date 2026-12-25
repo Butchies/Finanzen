@@ -1,5 +1,13 @@
 # Finanz-Monitor
 
+**Serverversion für PC und Android.** Im Browser gibt es eine gemeinsame Monatsübersicht mit Buchungen, Kategorien, fälligen Zahlungen, Lohnzetteln, Krediten, PayPal-Abgleich und Postfach. Das Passwort entsperrt die verschlüsselte Finanzdatei. Den zweiten Schritt bestätigt man per Authenticator-Code oder auf Android mit einem registrierten Passkey.
+
+[Server einrichten und bestehende Daten übernehmen](web/README.md)
+
+[Ansicht auf dem PC](bilder/Web-PC.jpg) · [Ansicht auf Android](bilder/Web-Android.jpg)
+
+## Bisherige Windows-Anwendung
+
 Windows-Programm, das auf dem NAS liegt und vom PC gestartet wird.
 
 ## Funktionen
@@ -22,3 +30,4 @@ Selbst bauen: `build.bat` ausführen.
 - Die EXE ist nicht signiert.
 
 Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
+
