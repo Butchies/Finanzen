@@ -1,0 +1,6 @@
+# persönliche Daten nie hochladen
+FinanzDaten.*
+*.csv
+*.CSV
+*.ics
+*.cfg

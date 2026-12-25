@@ -1,0 +1,28 @@
+FINANZ-MONITOR - Anleitung
+
+EINRICHTEN
+1. ZIP am PC entpacken.
+2. Den Ordner "FinanzMonitor" auf eine NAS-Freigabe kopieren, auf die nur du Zugriff hast.
+3. Am PC die Freigabe öffnen, Rechtsklick auf FinanzMonitor.exe > Senden an > Desktop (Verknüpfung).
+4. Starten. Warnt Windows ("unbekannter Herausgeber"): Die EXE ist nicht signiert.
+5. Am Handy eine Authenticator-App installieren (Google oder Microsoft Authenticator)
+   und darin die Sperre per Fingerabdruck einschalten.
+6. Im Programm Passwort vergeben, Schlüssel in der App eintippen (zeitbasiert), Code eingeben.
+   Passwort und Schlüssel auf Papier aufheben. Ohne sie kommst du nicht mehr an die Daten.
+
+DATEN LADEN
+- Bank: im Online-Banking die Umsätze als CSV exportieren > "Bank-CSV laden".
+- PayPal: unter Aktivitäten/Berichte als CSV herunterladen > Reiter "PayPal-Abgleich".
+- E-Mail: IMAP-Server, Adresse, Passwort eintragen. Bei GMX/web.de IMAP erst im Postfach
+  erlauben, bei Gmail ein App-Passwort erstellen (imap.gmail.com).
+
+HANDY-ERINNERUNG
+Reiter "Demnächst" > "Erinnerungen speichern" > Datei Zahlungen.ics aufs Handy schicken
+und in den Kalender importieren. Empfänger und Beträge stehen dann im Kalender.
+
+GUT ZU WISSEN
+- Die Daten liegen verschlüsselt in FinanzDaten.txt, die vorige Fassung in FinanzDaten.bak.
+- Exportierte CSV- und ICS-Dateien sind NICHT verschlüsselt.
+- Stufe 1 (Passwort) verschlüsselt die Daten. Stufe 2 (Code) sperrt das Programm,
+  verschlüsselt aber nicht zusätzlich.
+- Nach der Arbeit das Programm schließen.
