@@ -5,7 +5,7 @@ services:
     environment:
       FINTS_PRODUCT_ID: ${FINTS_PRODUCT_ID:-}
       FINANZ_STORAGE: sqlite
-      FINANZ_ORIGIN: https://${FINANZ_HOST:?FINANZ_HOST in .env setzen}
+      FINANZ_ORIGIN: https://${FINANZ_HOST:?FINANZ_HOST in .env setzen}:${FINANZ_PORT:-8931}
       FINANZ_IMAP_HOST: ${FINANZ_IMAP_HOST:-}
     volumes:
       - finanzdaten:/data
@@ -15,7 +15,7 @@ services:
     depends_on:
       - finanz
     ports:
-      - "443:443"
+      - "${FINANZ_PORT:-8931}:443"
     environment:
       FINANZ_HOST: ${FINANZ_HOST}
     volumes:

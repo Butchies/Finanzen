@@ -44,7 +44,12 @@ public class Main extends Activity {
  private static final int STRONG=BiometricManager.Authenticators.BIOMETRIC_STRONG;
  public void onCreate(Bundle state){
   super.onCreate(state); getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-  origin=getPreferences(0).getString("server","https://finanzen.home.arpa:8443");
+  final String defaultServer="https://butchies-groove.duckdns.org:8931";
+  origin=getPreferences(0).getString("server",defaultServer);
+  if("https://finanzen.home.arpa:8443".equalsIgnoreCase(origin)){
+   origin=defaultServer;
+   getPreferences(0).edit().putString("server",origin).apply();
+  }
   gate=new LinearLayout(this);gate.setGravity(Gravity.CENTER);gate.setOrientation(1);gate.setPadding(42,40,42,40);gate.setBackgroundColor(Color.rgb(8,40,57));
  }
  protected void onStart(){super.onStart();foreground=true;lockScreen();}

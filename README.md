@@ -9,6 +9,8 @@
 
 [Ansicht auf dem PC](bilder/Web-PC.jpg) · [Ansicht auf Android](bilder/Web-Android.jpg)
 
+**Gezeiten auf dem NAS öffnen:** https://butchies-groove.duckdns.org:8931/ (HTTPS-Port 8931). In der bereits veröffentlichten Android-App unter „Server“ diese vollständige Adresse eintragen.
+
 ## Bestehende Installation aktualisieren
 
 Ausgangspunkt für Änderungen ist der aktuelle Projektstand. `referenz-1.5.0/` dient zum Nachschlagen einzelner Funktionen. Änderungen einzeln mit dem aktuellen Code abgleichen. Die unten genannten Ports, Pfade und Adressen beschreiben frühere Installationen. Bei einem Update haben die tatsächlich eingerichteten Werte Vorrang.
@@ -60,7 +62,7 @@ Gezeiten läuft im Heimnetz und von unterwegs. Die Punkte unten betreffen Versio
 ### 3. Betrieb auf der WD My Cloud EX2 Ultra
 - Basis-Image `arm32v7/debian:bullseye-slim` statt `trixie` (Debian 11 erhält keine Sicherheitsupdates mehr, daher nur Übergangslösung).
 - Container mit `--network host` starten.
-- Serveradresse einstellbar statt fest `finanzen.home.arpa:8443`, auch in Android-App und Windows-Starter.
+- Serveradresse einstellbar statt fest `den früheren Heimnetz-Host`, auch in Android-App und Windows-Starter.
 - Installationsskript nach `Nas_Prog/Gezeiten` kopieren lassen.
 
 ### 4. Bedienung

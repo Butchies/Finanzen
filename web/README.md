@@ -4,7 +4,7 @@ Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTT
 
 ## Start im Heimnetz
 
-1. Einen Linux-Server mit Docker und Compose wählen. Im Heimnetz den Namen `finanzen.home.arpa` per lokalem DNS auf dessen IP zeigen lassen. Der Name muss auch vom Handy im WLAN erreichbar sein.
+1. Einen Linux-Server mit Docker und Compose wählen. Die voreingestellte Adresse ist https://butchies-groove.duckdns.org:8931/.
 2. Im Hauptordner `cp .env.example .env` ausführen und FINANZ_HOST ggf. anpassen. Für den Postfachabruf zusätzlich den Host des eigenen IMAP-Anbieters in FINANZ_IMAP_HOST eintragen.
 3. `docker compose build finanz` ausführen.
 4. Neue Benutzer registrieren sich nach dem HTTPS-Start über die Oberfläche. Das lokale Werkzeug setup_account.py ist für das bisherige Einzelkonto (Benutzername bestand) vorgesehen.
@@ -15,9 +15,9 @@ Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTT
    ```
 
    Dafür gelten anschließend dasselbe Passwort und derselbe Authenticator wie bisher. Die Kopie im Servervolume ist jetzt der gemeinsame Datenbestand. Änderungen an einer getrennten Desktopkopie werden nicht synchronisiert.
-6. `docker compose up -d` startet Anwendung und HTTPS auf Port 443. Bei bereits belegtem Port den vorhandenen Reverse-Proxy mit einem gültigen HTTPS-Zertifikat verwenden. Dafür den Dienst finanz nur an einen lokalen Port binden, den Proxy auf diesen Port richten und nur den Dienst finanz starten.
+6. `docker compose up -d` startet Anwendung und HTTPS auf Port 8931. Bei bereits belegtem Port den vorhandenen Reverse-Proxy mit einem gültigen HTTPS-Zertifikat verwenden. Dafür den Dienst finanz nur an einen lokalen Port binden, den Proxy auf diesen Port richten und nur den Dienst finanz starten.
 7. Bei der mitgelieferten lokalen Zertifizierungsstelle das öffentliche Stammzertifikat auf dem Server mit `docker compose cp https:/data/caddy/pki/authorities/local/root.crt ./finanz-root.crt` exportieren. Über einen vertrauenswürdigen Weg auf PC und Android übertragen und als vertrauenswürdiges CA-Zertifikat installieren. Die privaten Schlüssel verbleiben auf dem Server.
-8. Am PC und Android die Adresse aus FINANZ_HOST per HTTPS öffnen. Beim ersten Mal mit Passwort und Authenticator-Code anmelden. Auf Android unter **Anmeldung → Android-Passkey einrichten** das Gerät bestätigen. Beim nächsten Login nach dem Passwort **Mit Fingerabdruck bestätigen** wählen. Ob Fingerabdruck, PIN oder ein anderes Geräteverfahren angeboten wird, steuert Android. Der Authenticator-Code funktioniert weiterhin.
+8. Am PC und Android die Adresse mit dem konfigurierten HTTPS-Port öffnen. Beim ersten Mal mit Passwort und Authenticator-Code anmelden. Auf Android unter **Anmeldung → Android-Passkey einrichten** das Gerät bestätigen. Beim nächsten Login nach dem Passwort **Mit Fingerabdruck bestätigen** wählen. Ob Fingerabdruck, PIN oder ein anderes Geräteverfahren angeboten wird, steuert Android. Der Authenticator-Code funktioniert weiterhin.
 
 ## Betrieb und Sicherung
 

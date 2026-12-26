@@ -1,1 +1,1 @@
-<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system"/></trust-anchors></base-config><domain-config><domain>finanzen.home.arpa</domain><trust-anchors><certificates src="system"/><certificates src="user"/></trust-anchors></domain-config></network-security-config>
+<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system"/></trust-anchors></base-config></network-security-config>
