@@ -348,6 +348,7 @@ async function addReceiptCamera(toolbar) {
       stop();video.hidden=true;canvas.hidden=false;capture.hidden=true;
       canvas.toBlob(blob=>{
         if(closed||!blob)return;
+        if(window.GezeitenExport)save.onclick=e=>{e.preventDefault();const reader=new FileReader();reader.onload=()=>window.GezeitenExport.save("Gezeiten-Beleg.jpg","image/jpeg",String(reader.result).split(",")[1]);reader.readAsDataURL(blob);};
         photo=URL.createObjectURL(blob);save.href=photo;save.hidden=false;
         status.textContent="Du kannst das Foto jetzt auf deinem Gerät speichern.";
       },"image/jpeg",0.9);

@@ -29,6 +29,7 @@ const pages = [
   "PayPal",
   "Postfach",
   "Anmeldung",
+  "Bank & Karten",
 ];
 let data,
   page = pages[0],
@@ -37,7 +38,9 @@ let data,
 function status(s) {
   $(data ? "message" : "loginMsg").textContent = s;
 }
+let activeBank="main", enrollment="";
 function locked() {
+  activeBank="main"; authTab(false);
   clearTimeout(lockTimer);
   data = null;
   editLoan = null;
@@ -52,7 +55,7 @@ function locked() {
 }
 async function api(path, body) {
   const res = await fetch(
-    "/api/" + path,
+    "/api/" + path + (path==="book"?"?account="+encodeURIComponent(activeBank):""),
     body === undefined
       ? {}
       : {
@@ -85,6 +88,8 @@ function handle(fn) {
 }
 function showBook(book) {
   data = book;
+  activeBank=book.account;
+  $("bank-select").replaceChildren(...book.accounts.map(([id,n,k,last])=>new Option(n+(last?" · "+k+" •"+last:""),id,false,id===activeBank)));
   clearTimeout(lockTimer);
   lockTimer = setTimeout(() => {
     locked();
@@ -104,7 +109,7 @@ async function enter() {
   $("loginMsg").textContent = "";
 }
 $("login").onsubmit = handle(async () => {
-  const r = await api("login", { password: $("pw").value });
+  const r = await api("login", { username:$("username").value.trim(),password: $("pw").value });
   $("pw").value = "";
   $("login").hidden = true;
   $("second").hidden = false;
@@ -309,6 +314,10 @@ function bookRows() {
     );
 }
 function download(name, text, type) {
+  if(window.GezeitenExport){
+    const reader=new FileReader();reader.onload=()=>window.GezeitenExport.save(name,type,String(reader.result).split(",")[1]);
+    reader.readAsDataURL(new Blob([text],{type}));return;
+  }
   const u = URL.createObjectURL(new Blob([text], { type })),
     a = document.createElement("a");
   a.href = u;
@@ -468,6 +477,7 @@ function render() {
     b.setAttribute("aria-current", b.textContent === page ? "page" : "false"),
   );
   const box = $("content");
+  if(page===pages[8]){renderBanks(box);return;}
   if (page === pages[0]) {
     $("heading").textContent="Kontoverlauf";
     const tx=current().slice().sort((a,b)=>a[0].localeCompare(b[0]));
@@ -623,6 +633,49 @@ function render() {
       });
   }
 }
+function authTab(register){
+ enrollment="";$("seed").textContent="";$("newpw").value="";$("pw").value="";
+ $("login").hidden=register;$("second").hidden=true;$("confirm-enroll").hidden=true;$("enroll").hidden=!register;
+ $("auth-title").textContent=register?"Konto erstellen":"Anmelden";$("loginMsg").textContent="";
+}
+$("signin-tab").onclick=()=>authTab(false);$("signup-tab").onclick=()=>authTab(true);
+$("enroll").onsubmit=handle(async()=>{
+ const r=await api("register",{username:$("newname").value.trim(),password:$("newpw").value});
+ $("newpw").value="";enrollment=r.token;$("seed").textContent=r.secret;$("enroll").hidden=true;$("confirm-enroll").hidden=false;
+});
+$("confirm-enroll").onsubmit=handle(async()=>{
+ await api("register/confirm",{token:enrollment,code:$("enroll-code").value});authTab(false);$("enroll-code").value="";await enter();
+});
+$("bank-select").onchange=handle(async e=>{
+ const next=e.target.value;
+ const result=await api("book?account="+encodeURIComponent(next));showBook(result);
+});
+function identify(value){
+ const n=value.replace(/[ -]/g,"").toUpperCase();
+ if(/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(n)){
+   const digits=(n.slice(4)+n.slice(0,4)).replace(/[A-Z]/g,c=>String(c.charCodeAt(0)-55));
+   if(BigInt(digits)%97n===1n)return "Bankkonto";
+ }
+ if(!/^\d{13,19}$/.test(n))return "";
+ let total=0;[...n].reverse().forEach((c,i)=>{let v=Number(c)*(i%2?2:1);total+=v>9?v-9:v;});
+ if(total%10)return "";
+ if(/^4/.test(n)&&[13,16,19].includes(n.length))return "Visa";
+ const prefix=Number(n.slice(0,4));
+ if(n.length===16&&(/^5[1-5]/.test(n)||(prefix>=2221&&prefix<=2720)))return "Mastercard";
+ return "";
+}
+function renderBanks(box){
+ box.innerHTML=panel("Meine Konten",data.accounts.map(a=>rowBank(a)).join(""))+
+ panel("Konto oder Karte hinzufügen",'<form id="bankform"><label>Bezeichnung<input id="bankname" maxlength="64" required></label><label>IBAN oder Kartennummer<input id="banknum" autocomplete="off" required></label><p id="detected"></p><button>Hinzufügen</button></form>');
+ $("banknum").oninput=()=>{$("detected").textContent=identify($("banknum").value)||"Nummer vervollständigen oder prüfen.";};
+ $("bankform").onsubmit=handle(async()=>{
+ const number=$("banknum").value.replace(/[ -]/g,"").toUpperCase(),kind=identify(number);
+ if(!kind)throw Error("IBAN oder unterstützte Kartennummer prüfen.");
+ const r=await api("accounts",{name:$("bankname").value,kind,suffix:number.slice(-4)});
+ $("banknum").value="";showBook(await api("book?account="+encodeURIComponent(r.id)));
+ });
+}
+function rowBank(a){return '<div class="row"><strong>'+esc(a[1])+'</strong><span>'+esc(a[2])+' '+esc(a[3]?'•••• '+a[3]:'')+'</span></div>';}
 api("book")
   .then((book) => {
     showBook(book);

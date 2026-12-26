@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; media-src 'self' blob:" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#082839" />
     <title>Gezeiten · Finanz-Monitor</title>
@@ -14,8 +14,8 @@
     <main id="gate">
       <section class="signin">
         <div class="brand"><i aria-hidden="true">≈</i> Finanz-Monitor</div>
-        <h1>Anmelden</h1>
-        <form id="login">
+        <h1 id="auth-title">Anmelden</h1><div class="auth-tabs"><button id="signin-tab">Anmelden</button><button id="signup-tab">Registrieren</button></div>
+        <form id="login"><label>Benutzername<input id="username" autocomplete="username" required pattern="[A-Za-z0-9_\-]{3,48}"></label>
           <label
             >Passwort<input
               type="password"
@@ -24,7 +24,7 @@
               required /></label
           ><button>Weiter</button>
         </form>
-        <form id="second" hidden>
+        <form id="enroll" hidden><label>Benutzername<input id="newname" required autocomplete="username"></label><label>Neues Passwort<input type="password" id="newpw" minlength="12" required autocomplete="new-password"></label><button>Konto einrichten</button></form><form id="confirm-enroll" hidden><p>Schlüssel in der Authenticator-App eintragen</p><code id="seed"></code><label>Bestätigungscode<input id="enroll-code" required inputmode="numeric" pattern="[0-9]{6}"></label><button>Registrierung abschließen</button></form><form id="second" hidden>
           <label
             >Authenticator-Code<input
               id="code"
@@ -53,7 +53,7 @@
             <small id="today"></small>
             <h1 id="heading">Monatsübersicht</h1>
           </div>
-          <label id="period">Zeitraum<input id="month" type="month" /></label>
+          <label>Bankkonto<select id="bank-select"></select></label><label id="period">Zeitraum<input id="month" type="month" /></label>
         </header>
         <div id="content"></div>
         <p id="message" role="status"></p>

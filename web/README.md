@@ -7,7 +7,7 @@ Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTT
 1. Einen Linux-Server mit Docker und Compose wählen. Im Heimnetz den Namen `finanzen.home.arpa` per lokalem DNS auf dessen IP zeigen lassen. Der Name muss auch vom Handy im WLAN erreichbar sein.
 2. Im Hauptordner `cp .env.example .env` ausführen und FINANZ_HOST ggf. anpassen. Für den Postfachabruf zusätzlich den Host des eigenen IMAP-Anbieters in FINANZ_IMAP_HOST eintragen.
 3. `docker compose build finanz` ausführen.
-4. Bei einem neuen Konto `docker compose run --rm finanz python setup_account.py` ausführen, Passwort vergeben, den Schlüssel in der Authenticator-App eintragen und den ersten Code bestätigen.
+4. Neue Benutzer registrieren sich nach dem HTTPS-Start über die Oberfläche. Das lokale Werkzeug setup_account.py ist für das bisherige Einzelkonto (Benutzername bestand) vorgesehen.
 5. Bei vorhandenen Desktopdaten Schritt 4 auslassen. Desktopprogramm schließen. Die bestehende verschlüsselte Datei auf dem Server bereitlegen. In einer Linux-Shell im Projektordner einmalig importieren:
 
    ```sh

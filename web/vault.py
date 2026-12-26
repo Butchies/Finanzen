@@ -14,8 +14,17 @@ ROOT = Path(os.environ.get("FINANZ_DATA", "data"))
 FILE = ROOT / "FinanzDaten.txt"
 
 
+from contextvars import ContextVar
+
+current_file = ContextVar("user_vault", default=None)
+
+
+def user_file():
+    return current_file.get() or FILE
+
+
 def database():
-    return FILE.with_name("Gezeiten.sqlite3")
+    return user_file().with_name("Gezeiten.sqlite3")
 
 
 def use_database():
@@ -23,7 +32,7 @@ def use_database():
 
 
 def exists():
-    return FILE.exists() or (use_database() and database().exists())
+    return user_file().exists() or (use_database() and database().exists())
 
 
 def unpack():
@@ -32,7 +41,7 @@ def unpack():
             record = conn.execute("SELECT payload FROM vault WHERE id=1").fetchone()
         if record:
             return bytes(record[0])
-    raw = FILE.read_text(encoding="utf-8-sig")
+    raw = user_file().read_text(encoding="utf-8-sig")
     if not raw.startswith("FM1:"):
         raise ValueError("Verschlüsselte FM1-Datei erforderlich")
     return base64.b64decode(raw[4:].strip(), validate=True)
@@ -77,13 +86,13 @@ def write(keys, salt, rows):
     encoded = b"FM1:" + base64.b64encode(
         payload + hmac.digest(keys[32:], payload, "sha256")
     )
-    if FILE.exists():
-        backup = FILE.with_suffix(".bak.tmp")
-        backup.write_bytes(FILE.read_bytes())
-        backup.replace(FILE.with_suffix(".bak"))
-    temp = FILE.with_suffix(".tmp")
+    if user_file().exists():
+        backup = user_file().with_suffix(".bak.tmp")
+        backup.write_bytes(user_file().read_bytes())
+        backup.replace(user_file().with_suffix(".bak"))
+    temp = user_file().with_suffix(".tmp")
     with temp.open("wb") as stream:
         stream.write(encoded)
         stream.flush()
         os.fsync(stream.fileno())
-    temp.replace(FILE)
+    temp.replace(user_file())

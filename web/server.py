@@ -2,6 +2,7 @@ import asyncio
 import fcntl
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -51,7 +52,8 @@ cookie = "__Host-finanzen" if secure else "finanzen-local"
 mutex = threading.RLock()
 sessions = {}
 attempts = deque()
-last_step = -1
+last_steps = {}
+enrollments = {}
 static = Path(__file__).parent / "static"
 
 
@@ -59,6 +61,9 @@ async def expire_sessions():
     while True:
         await asyncio.sleep(30)
         with mutex:
+            for token in list(enrollments):
+                if enrollments[token]["expires"] <= time.monotonic():
+                    del enrollments[token]
             for token in list(sessions):
                 if sessions[token]["expires"] <= time.monotonic():
                     del sessions[token]
@@ -102,7 +107,7 @@ async def guard(req: Request, next_handler):
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "Content-Security-Policy": "default-src 'self'; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         }
     )
     return res
@@ -132,6 +137,7 @@ def session(req, active=True):
     s = sessions.get(req.cookies.get(cookie))
     if not s or s["expires"] <= time.monotonic() or s["active"] != active:
         raise HTTPException(401, "Bitte erneut anmelden.")
+    vault.current_file.set(s["file"])
     return s
 
 
@@ -145,18 +151,19 @@ def throttle():
 
 
 def check_code(rows, code):
-    global last_step
+    identity = str(vault.user_file())
     otp = pyotp.TOTP(next(r[1] for r in rows if r[0] == "2"))
     now = int(time.time()) // 30
     for step in (now, now - 1, now + 1):
-        if step > last_step and secrets.compare_digest(otp.generate_otp(step), code):
-            last_step = step
+        if step > last_steps.get(identity, -1) and secrets.compare_digest(otp.generate_otp(step), code):
+            last_steps[identity] = step
             return
     raise HTTPException(403, "Code ungültig oder bereits verwendet.")
 
 
 class Password(BaseModel):
     password: str = Field(max_length=1024)
+    username: str = Field(default="bestand", pattern=r"^[a-zA-Z0-9_-]{3,48}$")
 
 
 class Code(BaseModel):
@@ -167,13 +174,61 @@ class Credential(BaseModel):
     credential: dict
 
 
+def profile_file(name):
+    if name == "bestand":
+        return vault.FILE
+    return vault.ROOT / "accounts" / name / "FinanzDaten.txt"
+
+
+@app.post("/api/register")
+def register(body: Password):
+    with mutex:
+        throttle()
+        name = body.username.lower()
+        target = profile_file(name)
+        if name == "bestand" or target.parent.exists():
+            raise HTTPException(409, "Benutzername bereits vergeben.")
+        if len(body.password) < 12:
+            raise HTTPException(400, "Mindestens zwölf Zeichen als Passwort wählen.")
+        token, secret, salt = secrets.token_urlsafe(32), pyotp.random_base32(), secrets.token_bytes(16)
+        enrollments[token] = dict(file=target, secret=secret, salt=salt,
+            keys=vault.derive(body.password, salt), expires=time.monotonic()+300)
+        return {"token":token, "secret":secret}
+
+
+class Confirm(Code):
+    token: str = Field(max_length=128)
+
+
+@app.post("/api/register/confirm")
+def confirm(req: Request, res: Response, body: Confirm):
+    with mutex:
+        throttle()
+        entry=enrollments.get(body.token)
+        if not entry or entry["expires"] <= time.monotonic():
+            raise HTTPException(400,"Einrichtung abgelaufen.")
+        target=entry["file"]
+        vault.current_file.set(target)
+        rows=[["2",entry["secret"]]]
+        if target.parent.exists():
+            raise HTTPException(409,"Name bereits vergeben.")
+        check_code(rows,body.code)
+        target.parent.mkdir(parents=True,mode=0o700)
+        vault.write(entry["keys"],entry["salt"],rows)
+        del enrollments[body.token]
+        issue(req,res,dict(file=target,salt=entry["salt"],keys=entry["keys"]),True)
+        return {"ok":True}
+
+
 @app.post("/api/login")
 def login(req: Request, res: Response, body: Password):
     with mutex:
         throttle()
+        target = profile_file(body.username.lower())
+        vault.current_file.set(target)
         if not vault.exists():
             raise HTTPException(
-                503, "Das Konto muss zuerst am Server eingerichtet werden."
+                403, "Anmeldung fehlgeschlagen."
             )
         try:
             salt = vault.unpack()[:16]
@@ -185,7 +240,7 @@ def login(req: Request, res: Response, body: Password):
             raise HTTPException(
                 403, "Authenticator-Einrichtung in der Desktopversion abschließen."
             )
-        issue(req, res, dict(keys=keys, salt=salt), False)
+        issue(req, res, dict(keys=keys, salt=salt,file=target), False)
         return {"passkey": any(r[0] == "W" for r in rows)}
 
 
@@ -287,7 +342,7 @@ def reset_passkeys(req: Request, body: Code):
         vault.write(s["keys"], s["salt"], [r for r in rows if r[0] != "W"])
         current = req.cookies.get(cookie)
         for token in list(sessions):
-            if token != current:
+            if token != current and sessions[token]["file"] == s["file"]:
                 del sessions[token]
         return {"ok": True}
 
@@ -300,29 +355,67 @@ def logout(req: Request, res: Response):
     return {"ok": True}
 
 
+def accounts(rows):
+    return [["main","Hauptkonto","Bankkonto",""]] + [r[1:] for r in rows if r[0]=="A"]
+
+
+def selected(rows,account):
+    if not any(item[0]==account for item in accounts(rows)):
+        raise HTTPException(404,"Bankkonto unbekannt.")
+    if account=="main":
+        return [r for r in rows if r[0] in ("T","K","P","L","S")]
+    return [r[2:] for r in rows if r[:2]==["B",account]]
+
+
+class Bank(BaseModel):
+    name: str = Field(min_length=1,max_length=64)
+    kind: str = Field(pattern=r"^(Bankkonto|Girokonto|Sparkonto|Visa|Mastercard)$")
+    suffix: str = Field(pattern=r"^[A-Z0-9]{4}$")
+
+
+@app.post("/api/accounts")
+def add_bank(req:Request,body:Bank):
+    with mutex:
+        s=session(req)
+        rows=vault.read(s["keys"])
+        name=" ".join(body.name.split())
+        if not name or len(accounts(rows))>=100:
+            raise HTTPException(400,"Kontoname oder Anzahl ungültig.")
+        key=secrets.token_hex(12)
+        rows.append(["A",key,name,body.kind,body.suffix])
+        vault.write(s["keys"],s["salt"],rows)
+        return {"id":key}
+
+
 @app.get("/api/book")
-def book(req: Request):
+def book(req: Request, account: str="main"):
     with mutex:
         s = session(req)
         rows = vault.read(s["keys"])
         return dict(
-            ledger.view(rows),
+            ledger.view(selected(rows,account)),
+            accounts=accounts(rows), account=account,
             expiresIn=max(0, int(s["expires"] - time.monotonic())),
             passkeys=sum(r[0] == "W" for r in rows),
         )
 
 
 @app.post("/api/book")
-def change(req: Request, body: dict):
+def change(req: Request, body: dict, account: str="main"):
     with mutex:
         s = session(req)
         rows = vault.read(s["keys"])
-        if body.get("version") != ledger.version(rows):
+        subset=selected(rows,account)
+        if body.get("version") != ledger.version(subset):
             raise HTTPException(409, "Daten wurden geändert. Ansicht aktualisieren.")
         try:
-            message = ledger.change(rows, body)
+            message = ledger.change(subset, body)
         except (ValueError, IndexError, KeyError, TypeError, ArithmeticError) as err:
             raise HTTPException(400, str(err) or "Ungültige Eingabe.")
+        if account=="main":
+            rows=[r for r in rows if r[0] not in ("T","K","P","L","S")]+subset
+        else:
+            rows=[r for r in rows if r[:2]!=["B",account]]+[["B",account,*r] for r in subset]
         vault.write(s["keys"], s["salt"], rows)
         return {"message": message}
 

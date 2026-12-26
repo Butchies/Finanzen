@@ -1,4 +1,7 @@
-# Finanz-Monitor
+# Gezeiten · Finanz-Monitor
+
+[Installationspakete](downloads/) · [Einrichtung](INSTALLATION.md) · [Technische Übergabe für Entwickler und KI](README-KI.md)
+
 
 **Serverversion für PC und Android.** Im Browser gibt es eine gemeinsame Monatsübersicht mit Buchungen, Kategorien, fälligen Zahlungen, Lohnzetteln, Krediten, PayPal-Abgleich und Postfach. Das Passwort entsperrt die verschlüsselte Finanzdatei. Den zweiten Schritt bestätigt man per Authenticator-Code oder auf Android mit einem registrierten Passkey.
 
