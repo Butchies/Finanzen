@@ -31,6 +31,13 @@ function tideHome(box, tx, income, out) {
     '" value="' +
     tx.length +
     '"></label><div class="tide-actions"><button data-go="1">Buchungen</button><button data-go="2">Fälligkeiten</button><button data-go="5">PayPal</button><button id="export-months">Monatsauswertung exportieren</button></div>';
+  const toolbar=box.querySelector(".tide-tools");
+  const settings=document.createElement("details");
+  settings.className="tide-settings";
+  settings.innerHTML="<summary>Diagrammeinstellungen</summary>";
+  settings.append(toolbar.querySelector("label"));
+  toolbar.prepend(settings);
+  addReceiptCamera(toolbar);
   $("tide-period").textContent =
     monthName(studioMonth) + " · kumuliert ab Monatsbeginn";
   try {
@@ -296,4 +303,62 @@ function tideHome(box, tx, income, out) {
   $("tide-range").oninput = selectPoint;
   showList();
   plot();
+}
+
+async function addReceiptCamera(toolbar) {
+  const media = navigator.mediaDevices;
+  if (!window.isSecureContext || !media?.enumerateDevices || !media.getUserMedia) return;
+  let devices;
+  try {
+    devices = await media.enumerateDevices();
+  } catch { return; }
+  if (!toolbar.isConnected || !devices.some(device => device.kind === "videoinput")) return;
+  const launch = document.createElement("button");
+  launch.type = "button";
+  launch.className = "receipt-camera-button";
+  launch.textContent = "Beleg fotografieren";
+  toolbar.insertBefore(launch,toolbar.lastElementChild);
+  launch.onclick = async () => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "receipt-camera";
+    dialog.setAttribute("aria-label","Beleg fotografieren");
+    dialog.innerHTML = '<header><h2>Beleg fotografieren</h2><button type="button" class="dismiss">Schließen</button></header><video playsinline muted autoplay></video><canvas hidden></canvas><p role="status">Kamera wird geöffnet …</p><button type="button" class="capture" disabled>Foto aufnehmen</button><a hidden download="Gezeiten-Beleg.jpg">Foto speichern</a>';
+    toolbar.append(dialog);
+    const video = dialog.querySelector("video"), canvas = dialog.querySelector("canvas");
+    const status = dialog.querySelector("p"), capture = dialog.querySelector(".capture"), save = dialog.querySelector("a");
+    let stream, photo, closed=false;
+    const stop = () => {stream?.getTracks().forEach(track=>track.stop());video.srcObject=null;};
+    const cleanup = () => {
+      if(closed)return;
+      closed=true;monitor.disconnect();window.removeEventListener("pagehide",cleanup);
+      stop();if(photo)URL.revokeObjectURL(photo);dialog.remove();
+      if(launch.isConnected)launch.focus();
+    };
+    const monitor = new MutationObserver(()=>{if(!dialog.isConnected)cleanup();});
+    monitor.observe(document.body,{childList:true,subtree:true});
+    window.addEventListener("pagehide",cleanup);
+    dialog.onclose=cleanup;
+    dialog.querySelector(".dismiss").onclick=()=>dialog.close();
+    dialog.showModal();
+    video.onloadeddata=()=>{capture.disabled=false;status.textContent="";};
+    capture.onclick=()=>{
+      if(!video.videoWidth)return;
+      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+      canvas.getContext("2d").drawImage(video,0,0);
+      stop();video.hidden=true;canvas.hidden=false;capture.hidden=true;
+      canvas.toBlob(blob=>{
+        if(closed||!blob)return;
+        photo=URL.createObjectURL(blob);save.href=photo;save.hidden=false;
+        status.textContent="Du kannst das Foto jetzt auf deinem Gerät speichern.";
+      },"image/jpeg",0.9);
+    };
+    try {
+      stream=await media.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      if(closed||!dialog.isConnected){stop();return;}
+      video.srcObject=stream;
+    } catch {
+      status.textContent="Kamera nicht verfügbar. Prüfe die Kamerafreigabe deines Browsers.";
+      video.hidden=true;capture.hidden=true;
+    }
+  };
 }
