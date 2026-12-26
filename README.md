@@ -37,7 +37,7 @@ Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
 ## Sinnvolle nächste Änderungen (Stand 26.12.2026, Version 2.1)
 
-**Vorgabe: Gezeiten läuft vorerst nur im Heimnetz.** Keine Portfreigabe, kein DuckDNS, kein Proxy nach außen. Aktueller Stand ist Version 2.1. Die Punkte unten sind noch nicht umgesetzt.
+Noch nicht umgesetzt. Bis dahin Version 2.1 nicht aus dem Internet erreichbar machen.
 
 ### 1. Freischaltung nur mit Genehmigung des Besitzers
 - Registrierung ist standardmäßig ausgeschaltet.
@@ -59,7 +59,7 @@ Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
 ### 4. Bedienung
 - Ersteinrichtung mit QR-Code.
-- Mindestlänge des Passworts 6 Zeichen (nur Heimnetz).
+- Mindestlänge des Passworts 6 Zeichen nur im Heimnetz; bei Zugriff aus dem Internet 12 beibehalten.
 - Ein Kamera-Knopf, der Beleg oder Lohnzettel erkennt und die Werte zur Bestätigung einträgt.
 
 ### 5. Angaben zum Bauen der Server-Datei (.bin)
@@ -73,8 +73,11 @@ Erfahrungen auf diesem Gerät
 - Veröffentlichte Docker-Ports antworten nicht (`Empty reply from server`). `--network host` verwenden.
 - Port 8921 ist belegt.
 
-Aufbau im Heimnetz
-- `FINANZ_ORIGIN` muss genau der Adresse im Browser entsprechen.
+Funktionierender Aufbau (Stand 1.2.x)
+- uvicorn nur auf `127.0.0.1:8098`.
+- HTTPS über den vorhandenen Apache-Webserver mit eigenem VirtualHost auf Port 8931, `ProxyPass` mit `timeout=240`.
+- `FINANZ_ORIGIN` muss genau der Adresse im Browser entsprechen (einstellbar, nicht fest im Skript).
+- Ersteinrichtung nur im Heimnetz auf Port 8099.
 - Datenvolume `gezeiten-data` beibehalten und vor jedem Update sichern.
 - Vor dem Start alte Container entfernen, die dieses Volume nutzen (sonst Sperrfehler beim Start).
 
@@ -101,8 +104,13 @@ Paket und Start
 - Einstellungen in `/mnt/HD/HD_a2/gezeiten.conf` (bleibt bei Updates erhalten), Protokoll in `/mnt/HD/HD_a2/gezeiten.log`.
 - Zum Bauen wurde `mksapkg-OS5` aus `WDCommunity/wdpksrc` verwendet (mit OpenSSL-Legacy-Provider).
 
+Zugriff von außen
+- Der Apache-Proxy gehört zur Website (`/mnt/HD/HD_a2/butchies-raucherstube/https-proxy`). Eigene Datei `gezeiten.conf` per `Include` einbinden, deren Zertifikat mitnutzen.
+- Vor der Änderung sichern, mit `httpd -t` prüfen, bei Fehler zurücksetzen.
+- Den Port (8931) in Internet-Hub **und** Fritzbox freigeben (doppeltes NAT).
+
 ### 7. Mitgelieferter Code: `referenz-1.5.0/`
-Älterer Stand 1.5.0, **nur zum Nachschlagen**. Die darin enthaltenen Teile für den Zugriff von außen werden vorerst nicht verwendet.
+Stand 1.5.0, auf dem die NAS-Angaben oben beruhen. Er ist noch **nicht** mit Version 2.1 zusammengeführt.
 
 | Pfad in `referenz-1.5.0/` | Inhalt |
 |---|---|
@@ -114,16 +122,16 @@ Paket und Start
 
 Benötigt zum Bauen: Linux, `git`, `pip`, Internet. Für Windows-Assistent zusätzlich Mono (`mcs`), für die APK JDK und Android-Build-Tools.
 
-Signierschlüssel, Passwörter und Zugangsdaten sind nicht enthalten.
+Vor dem Bauen `DEINE-ADRESSE.duckdns.org` durch die eigene Adresse ersetzen. Signierschlüssel, Passwörter und Zugangsdaten sind nicht enthalten.
 
-Vom Assistenten auf NAS, Handy und Windows nicht selbst getestet. Spätere Versionen als 1.2.x sind auf dem NAS unbestätigt.
+Vom Assistenten auf NAS, Handy und Windows nicht selbst getestet. Der Serverstart mit 1.2.x lief auf dem NAS; spätere Versionen sind dort unbestätigt.
 
 ### 8. Prüfergebnis Version 2.1 (26.12.2026)
 
 | Bereich | Befund | Siehe |
 |---|---|---|
 | NAS | Basis-Image `trixie`, kein `--network host`, Adresse fest, Installationsziel `Nas_Prog` statt `Nas_Prog/Gezeiten` | Abschnitt 3 und 5 |
-| Zugang | Registrierung offen für jeden im Netz, Sperre gilt für alle gemeinsam | Abschnitt 1 und 2 |
+| Zugang | Registrierung offen, Sperre gilt für alle gemeinsam | Abschnitt 1 und 2 |
 | Abruf | Banking-PIN und Schlüssel liegen auf derselben Platte | Abschnitt 2 |
 | Apps | Android und Windows voreingestellt auf `finanzen.home.arpa` | Abschnitt 3 |
 | Anleitung | teils noch „2.0“ | `INSTALLATION.md`, `README-KI.md` |
@@ -143,8 +151,8 @@ In `referenz-1.5.0/` sind QR-Code, Kamera-Knopf, Texterkennung und Zuordnung ber
 
 ### 10. Windows-Assistent und Android
 Windows (`sh windows/build.sh`, braucht `mcs` und `pip`; Ergebnis `dist/Gezeiten-Einrichtung.exe`)
-- Benötigt werden NAS-Adresse im Heimnetz und SSH-Benutzer. Die Felder für Internet-Adresse und Port von außen sind vorerst nicht relevant.
-- „Alles automatisch einrichten“ schaltet in 1.5.0 auch den Zugriff von außen ein und darf deshalb vorerst **nicht** benutzt werden. Das SSH-Passwort wird nur im schwarzen Fenster eingegeben und nicht gespeichert.
+- Felder: NAS-Adresse im Heimnetz, SSH-Benutzer, Internet-Adresse, Port von außen, Mailserver (optional).
+- „Alles automatisch einrichten“ überträgt die Dateien und ruft `assist.sh` auf. Das SSH-Passwort wird nur im schwarzen Fenster eingegeben und nicht gespeichert.
 - Voraussetzung: OpenSSH-Client unter Windows, SSH am NAS eingeschaltet, Docker-App installiert.
 
 Android (`sh clients/android/build.sh`; braucht `aapt`, `apksigner`, `zipalign`, `dalvik-exchange`, `javac`, Android-Plattform 23)
