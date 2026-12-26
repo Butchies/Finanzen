@@ -11,7 +11,7 @@
 
 **Gezeiten auf dem NAS öffnen:** https://butchies-groove.duckdns.org:8931/ (HTTPS-Port 8931). In der bereits veröffentlichten Android-App unter „Server“ diese vollständige Adresse eintragen.
 
-**NAS-Paket 2.1.3** für die WD My Cloud EX2 Ultra mit OS 5: [BIN herunterladen](downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin). Das Paket verwendet die Anwendung aus 2.1 mit Freischaltung neuer Konten durch den Besitzer und Sperre je Absender und Benutzer, ARMv7-Python-Pakete und den vorhandenen Apache-Proxy. Der Paketinhalt wurde geprüft. Der Gerätetest steht aus. Bauen mit `sh build-nas.sh`. Für Python 3.9 enthält das NAS-Paket FinTS 5.0.0. Ein echter Bankabruf wurde nicht getestet.
+**NAS-Paket 2.2.0** für die WD My Cloud EX2 Ultra mit OS 5: [BIN herunterladen](downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin). Das Paket verwendet die Anwendung aus 2.1 mit Freischaltung neuer Konten durch den Besitzer und Sperre je Absender und Benutzer, ARMv7-Python-Pakete und den vorhandenen Apache-Proxy. Der Paketinhalt wurde geprüft. Der Gerätetest steht aus. Bauen mit `sh build-nas.sh`. Für Python 3.9 enthält das NAS-Paket FinTS 5.0.0. Ein echter Bankabruf wurde nicht getestet.
 
 ## Bestehende Installation aktualisieren
 
@@ -49,6 +49,11 @@ Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
 Gezeiten läuft im Heimnetz und von unterwegs.
 
+**Umgesetzt in 2.2.0**
+- Schlüssel des täglichen Abrufs liegt nicht mehr auf der Platte, sondern nur im passwortgeschützten Tresor und nach der Anmeldung im Arbeitsspeicher. Nach einem Neustart des NAS einmal anmelden, dann läuft der Abruf weiter. Sicherungen von vor 2.2.0 können den alten Schlüssel noch enthalten.
+- QR-Code beim Registrieren und bei der Ersteinrichtung (`setup-account.sh`).
+- „Beleg fotografieren“ erkennt Kassenbon, Lohnzettel, Kontoumsätze, PayPal und Kredit. Eingetragen wird erst nach Bestätigung.
+
 **Umgesetzt in 2.1.3**
 - Neue Konten bleiben gesperrt, bis der Besitzer (Benutzer `bestand`) sie unter „Anmeldung“ freigibt. Dort lassen sie sich auch löschen. Höchstens 10 offene Anfragen.
 - Sperre nach 15 Versuchen je Minute gilt nur für diesen Absender bei diesem Benutzernamen.
@@ -58,10 +63,7 @@ Gezeiten läuft im Heimnetz und von unterwegs.
 - Adresse in Android-App und Windows-Starter voreingestellt.
 
 **Noch offen**
-- Banking-PIN und Schlüssel des täglichen Abrufs liegen im selben Datenvolume. Schlüssel getrennt aufbewahren.
 - Debian 11 erhält keine Sicherheitsupdates mehr, daher nur Übergangslösung.
-- Ersteinrichtung mit QR-Code.
-- Ein Kamera-Knopf, der Beleg oder Lohnzettel erkennt und die Werte zur Bestätigung einträgt.
 
 ### 5. Angaben zum Bauen der Server-Datei (.bin)
 
@@ -163,5 +165,4 @@ Android (`sh clients/android/build.sh`; braucht `aapt`, `apksigner`, `zipalign`,
 - Die 1.5.0-App öffnet nur die Serveradresse. Für Updates denselben Signierschlüssel verwenden, sonst muss die alte App vorher deinstalliert werden.
 
 ### 11. Reihenfolge der offenen Arbeiten
-1. Server-Datei 2.1.3 auf dem NAS testen.
-2. Kamera-Erkennung und QR-Einrichtung aus 1.5.0 übernehmen.
+1. Server-Datei 2.2.0 auf dem NAS testen.

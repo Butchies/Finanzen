@@ -24,7 +24,7 @@
               required /></label
           ><button>Weiter</button>
         </form>
-        <form id="enroll" hidden><label>Benutzername<input id="newname" required autocomplete="username"></label><label>Neues Passwort<input type="password" id="newpw" minlength="6" required autocomplete="new-password"></label><button>Konto einrichten</button></form><form id="confirm-enroll" hidden><p>Schlüssel in der Authenticator-App eintragen</p><code id="seed"></code><label>Bestätigungscode<input id="enroll-code" required inputmode="numeric" pattern="[0-9]{6}"></label><button>Registrierung abschließen</button></form><form id="second" hidden>
+        <form id="enroll" hidden><label>Benutzername<input id="newname" required autocomplete="username"></label><label>Neues Passwort<input type="password" id="newpw" minlength="6" required autocomplete="new-password"></label><button>Konto einrichten</button></form><form id="confirm-enroll" hidden><p>QR-Code mit der Authenticator-App scannen oder Schlüssel eintragen</p><canvas id="qr"></canvas><code id="seed"></code><label>Bestätigungscode<input id="enroll-code" required inputmode="numeric" pattern="[0-9]{6}"></label><button>Registrierung abschließen</button></form><form id="second" hidden>
           <label
             >Authenticator-Code<input
               id="code"

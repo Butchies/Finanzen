@@ -1,10 +1,12 @@
 import asyncio
+import base64
 import fcntl
 import json
 import os
 import re
 import secrets
 import shutil
+import subprocess
 import threading
 import time
 from collections import deque
@@ -13,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pyotp
+import segno
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -34,6 +37,7 @@ from webauthn.helpers.structs import (
 from webauthn.helpers.exceptions import WebAuthnException
 
 import connections
+import foto
 import ledger
 import vault
 
@@ -162,6 +166,15 @@ def throttle(req, name=""):
     queue.append(now)
 
 
+def unlock_feeds(s, rows):
+    key = next((r[1] for r in rows if r[0] == "Y"), None)
+    if key is None:
+        key = connections.new_key()
+        rows.append(["Y", key])
+        vault.write(s["keys"], s["salt"], rows)
+    connections.unlock(s["file"], key)
+
+
 def check_code(rows, code):
     identity = str(vault.user_file())
     otp = pyotp.TOTP(next(r[1] for r in rows if r[0] == "2"))
@@ -214,7 +227,9 @@ def register(req: Request, body: Password):
         token, secret, salt = secrets.token_urlsafe(32), pyotp.random_base32(), secrets.token_bytes(16)
         enrollments[token] = dict(file=target, secret=secret, salt=salt,
             keys=vault.derive(body.password, salt), expires=time.monotonic()+300)
-        return {"token":token, "secret":secret}
+        uri = pyotp.TOTP(secret).provisioning_uri(name=name, issuer_name="Gezeiten")
+        qr = ["".join(str(bit) for bit in line) for line in segno.make(uri, micro=False).matrix]
+        return {"token":token, "secret":secret, "qr":qr}
 
 
 class Confirm(Code):
@@ -272,7 +287,9 @@ def second(req: Request, res: Response, body: Code):
     with mutex:
         s = session(req, False)
         throttle(req, str(s["file"]))
-        check_code(vault.read(s["keys"]), body.code)
+        rows = vault.read(s["keys"])
+        check_code(rows, body.code)
+        unlock_feeds(s, rows)
         issue(req, res, s, True)
         return {"ok": True}
 
@@ -351,6 +368,7 @@ def finish(mode: str, req: Request, res: Response, body: Credential):
             raise HTTPException(403, "Gerätebestätigung fehlgeschlagen.")
         vault.write(s["keys"], s["salt"], rows)
         if not register:
+            unlock_feeds(s, rows)
             issue(req, res, s, True)
         return {"ok": True}
 
@@ -410,6 +428,7 @@ def manage_user(req: Request, body: UserAction):
         else:
             with connections.lock:
                 shutil.rmtree(target.parent)
+                connections.keys.pop(str(target.parent), None)
             for token in list(sessions):
                 if sessions[token]["file"] == target:
                     del sessions[token]
@@ -485,7 +504,8 @@ def latest_feed(req:Request,provider:str,account:str="main"):
         s=session(req)
         path=feed_dir(s,vault.read(s["keys"]),account,provider)/"latest"
         if not path.exists(): raise HTTPException(404,"Noch keine Umsatzdatei vorhanden.")
-        return {"text":connections.load(path)}
+        try:return {"text":connections.load(path)}
+        except connections.InvalidToken:raise HTTPException(409,"Datei nicht lesbar. Verbindung neu einrichten.")
 
 
 @app.post("/api/feed/{provider}/disconnect")
@@ -509,7 +529,9 @@ def book(req: Request, account: str="main"):
                 folder=connections.location(s["file"],account,provider)
                 feeds[provider]=connections.status(folder)
                 for file in sorted(folder.glob("*.feed")):
-                    ledger.import_csv(subset,{"source":provider,"text":connections.load(file)})
+                    try:text=connections.load(file)
+                    except connections.InvalidToken:continue
+                    ledger.import_csv(subset,{"source":provider,"text":text})
                     pending.append(file)
             if pending:
                 rows=replace_book(rows,account,subset)
@@ -551,6 +573,29 @@ def mail(req: Request, body: dict):
     with mutex:
         session(req)
     return ledger.mail(body)
+
+
+class Photo(BaseModel):
+    image: str = Field(max_length=7_900_000)
+
+
+ocr_busy = threading.Lock()
+
+
+@app.post("/api/foto")
+def photo(req: Request, body: Photo):
+    with mutex:
+        session(req)
+    if not ocr_busy.acquire(blocking=False):
+        raise HTTPException(429, "Ein Foto wird gerade ausgewertet. Bitte kurz warten.")
+    try:
+        return foto.read("auto", base64.b64decode(body.image, validate=True))
+    except ValueError as err:
+        raise HTTPException(400, str(err) or "Bild ungültig.")
+    except (OSError, subprocess.SubprocessError):
+        raise HTTPException(500, "Texterkennung fehlgeschlagen.")
+    finally:
+        ocr_busy.release()
 
 
 @app.get("/")

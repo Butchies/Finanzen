@@ -16,7 +16,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 import vault
 
 lock = threading.RLock()
@@ -33,20 +33,49 @@ def atomic(path, data):
     tmp.replace(path)
 
 
-def cipher():
-    path = vault.ROOT / ".sync-key"
-    with lock:
-        if not path.exists():
-            atomic(path, Fernet.generate_key())
-        return Fernet(path.read_bytes())
+# Schlüssel je Profil, nur im Arbeitsspeicher. Dauerhaft liegt er allein im Tresor,
+# den erst das Anmeldepasswort öffnet. Nach einem Neustart ruht der Abruf bis zur Anmeldung.
+keys = {}
+PREFIX = b"v2:"
+
+
+def profile_of(path):
+    return str(next(p.parent for p in path.parents if p.name == "feeds"))
+
+
+def new_key():
+    return Fernet.generate_key().decode()
 
 
 def load(path):
-    return json.loads(cipher().decrypt(path.read_bytes()))
+    raw = path.read_bytes()
+    if not raw.startswith(PREFIX) or profile_of(path) not in keys:
+        raise InvalidToken()
+    return json.loads(keys[profile_of(path)].decrypt(raw[len(PREFIX):]))
 
 
 def save(path, value):
-    atomic(path, cipher().encrypt(json.dumps(value).encode()))
+    atomic(path, PREFIX + keys[profile_of(path)].encrypt(json.dumps(value).encode()))
+
+
+def unlock(profile, key):
+    """Nach der Anmeldung: Schlüssel bereitstellen und Dateien aus 2.1 umschlüsseln."""
+    old = vault.ROOT / ".sync-key"
+    with lock:
+        keys[str(profile.parent)] = Fernet(key.encode())
+        if not old.exists():
+            return
+        def legacy(folder):
+            return [p for p in folder.glob("feeds/*/*/*") if p.is_file()
+                    and not p.name.startswith(".") and not p.read_bytes().startswith(PREFIX)]
+        for path in legacy(profile.parent):
+            try:
+                save(path, json.loads(Fernet(old.read_bytes()).decrypt(path.read_bytes())))
+            except (InvalidToken, ValueError):
+                path.unlink()
+        # Der alte Schlüssel verschwindet, sobald ihn kein Benutzer mehr braucht
+        if not any(legacy(p) for p in [vault.ROOT, *vault.ROOT.glob("accounts/*")]):
+            old.unlink()
 
 
 def location(profile, account, provider):
@@ -66,7 +95,10 @@ def status(folder):
     with lock:
         if not (folder/"connection").exists():
             return {"connected":False}
-        state=load(folder/"connection")
+        try:
+            state=load(folder/"connection")
+        except InvalidToken:
+            return {"connected":True, "status":"Bitte trennen und neu einrichten.", "through":""}
         return {"connected":True, "status":state["status"], "through":state["through"]}
 
 
@@ -181,6 +213,7 @@ def tick():
     today=datetime.now(BERLIN).date()
     for pattern in ("feeds/*/*/connection","accounts/*/feeds/*/*/connection"):
         for path in vault.ROOT.glob(pattern):
+            if profile_of(path) not in keys:continue
             try:update(path,today)
             except Exception:logging.warning("Abrufkonfiguration nicht lesbar.")
 

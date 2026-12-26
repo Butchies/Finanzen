@@ -5,3 +5,4 @@ webauthn==2.7.0
 pyotp==2.9.0
 fints==5.0.1
 tzdata
+segno==1.6.6

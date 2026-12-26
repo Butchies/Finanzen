@@ -1,5 +1,5 @@
 Package: Gezeiten
-Version: 2.1.3
+Version: 2.2.0
 Packager: Butchies
 Homepage: https://github.com/Butchies/Finanzen
 Description: Finanz-Monitor mit HTTPS und verschluesselter SQLite-Datenbank

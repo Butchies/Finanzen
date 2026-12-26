@@ -8,6 +8,7 @@ RUN if [ "$TARGETARCH" = arm ] || [ "$(dpkg --print-architecture)" = armhf ]; th
     fi && pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
 FROM python:3.12-slim-trixie
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=wheels /wheels /wheels
 COPY requirements.txt .

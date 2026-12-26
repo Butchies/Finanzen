@@ -350,11 +350,14 @@ async function addReceiptCamera(toolbar) {
         if(closed||!blob)return;
         if(window.GezeitenExport)save.onclick=e=>{e.preventDefault();const reader=new FileReader();reader.onload=()=>window.GezeitenExport.save("Gezeiten-Beleg.jpg","image/jpeg",String(reader.result).split(",")[1]);reader.readAsDataURL(blob);};
         photo=URL.createObjectURL(blob);save.href=photo;save.hidden=false;
-        status.textContent="Du kannst das Foto jetzt auf deinem Gerät speichern.";
+        readReceipt(canvas,status,()=>!closed).then(found=>{
+          if(!found)return;
+          dialog.close();reviewReceipt(found);
+        });
       },"image/jpeg",0.9);
     };
     try {
-      stream=await media.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      stream=await media.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:3840},height:{ideal:2160}},audio:false});
       if(closed||!dialog.isConnected){stop();return;}
       video.srcObject=stream;
     } catch {
@@ -362,4 +365,72 @@ async function addReceiptCamera(toolbar) {
       video.hidden=true;capture.hidden=true;
     }
   };
+}
+
+// Foto auslesen lassen. Der Server speichert das Bild nicht.
+async function readReceipt(canvas,status,open){
+  status.textContent="Foto wird ausgelesen … (bis zu zwei Minuten)";
+  try{
+    const scale=Math.min(1,2200/Math.max(canvas.width,canvas.height)),small=document.createElement("canvas");
+    small.width=Math.round(canvas.width*scale);small.height=Math.round(canvas.height*scale);
+    small.getContext("2d").drawImage(canvas,0,0,small.width,small.height);
+    const found=await api("foto",{image:small.toDataURL("image/jpeg",0.9).split(",")[1]});
+    return open()&&data?found:null;
+  }catch(err){
+    if(open())status.textContent=err.message;
+    return null;
+  }
+}
+// Erkannte Werte zeigen und erst nach Bestätigung an der passenden Stelle speichern
+function reviewReceipt(found){
+  if(found.kind==="kredit"){
+    page=pages[4];editLoan=null;render();
+    Object.entries(found.values).forEach(([k,v])=>{$(k).value=v;});
+    status("Werte eingetragen. Bitte prüfen, ergänzen und „Kredit speichern“ wählen.");
+    return;
+  }
+  const slipFound=found.kind==="lohn";
+  const names=slipFound?data.fields.map(f=>f.slice(2)).filter(n=>n in found.values):[];
+  const dialog=document.createElement("dialog");
+  dialog.id="review";dialog.className="receipt-camera";
+  dialog.innerHTML='<header><h2>'+(slipFound?"Lohnzettel prüfen":"Buchungen prüfen")+'</h2><button type="button" class="dismiss">Abbrechen</button></header><form>'+
+    (slipFound
+      ? input("rv-month","Monat","month",found.month||$("month").value,"required")+names.map((n,i)=>input("rv-v"+i,n,"number",found.values[n],'step="0.01"')).join("")
+      : (found.kind==="beleg"?"<p>Nur bei Barzahlung eintragen. Kartenzahlungen kommen mit den Kontoumsätzen und wären sonst doppelt.</p>":"")+
+        '<label>Gehört zu<select id="rv-source"><option value="bank">Bank</option><option value="paypal">PayPal</option></select></label>'+
+        found.rows.map((r,i)=>'<fieldset><label><input type="checkbox" id="rv-use'+i+'" checked> Eintragen</label>'+
+          input("rv-d"+i,"Datum","date",r[0],"required")+input("rv-a"+i,"Betrag (€, Ausgabe mit Minus)","text",r[1],"required")+input("rv-n"+i,"Name","text",r[2],"required")+"</fieldset>").join(""))+
+    '<p role="status"></p><button>Richtig, speichern</button></form>';
+  document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.querySelector(".dismiss").onclick=()=>dialog.close();
+  if(!slipFound)$("rv-source").value=found.kind==="paypal"?"paypal":"bank";
+  dialog.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();
+    try{
+      if(slipFound){
+        const month=$("rv-month").value,values={...data.slips[month]};
+        names.forEach((n,i)=>{values[n]=$("rv-v"+i).value;});
+        await save({action:"slip",month,values});
+        page=pages[3];$("month").value=month;
+      }else{
+        const rows=found.rows.map((r,i)=>i).filter(i=>$("rv-use"+i).checked).map(i=>["d","a","n"].map(k=>$("rv-"+k+i).value));
+        if(!rows.length)throw Error("Nichts ausgewählt.");
+        const source=$("rv-source").value;
+        await save({action:"import",source,text:"Datum;Betrag;Name\n"+rows.map(r=>r.map(v=>'"'+v.replaceAll('"',"")+'"').join(";")).join("\n")});
+        page=pages[source==="paypal"?5:1];$("month").value=rows[0][0].slice(0,7);
+      }
+      const message=$("message").textContent;
+      dialog.close();render();status(message);
+    }catch(err){
+      const note=dialog.querySelector("[role=status]");if(note)note.textContent=err.message;
+    }
+  };
+  dialog.showModal();
+}
+// QR-Code als Bild zeichnen (weißer Rand gehört dazu)
+function drawQr(rows){
+  const canvas=$("qr"),cell=6,edge=4*cell,size=rows.length*cell+2*edge,g=canvas.getContext("2d");
+  canvas.width=canvas.height=size;g.fillStyle="#fff";g.fillRect(0,0,size,size);g.fillStyle="#000";
+  rows.forEach((line,y)=>[...line].forEach((bit,x)=>{if(bit!=="0")g.fillRect(edge+x*cell,edge+y*cell,cell,cell);}));
 }

@@ -40,7 +40,7 @@ function status(s) {
 }
 let activeBank="main", enrollment="";
 function locked() {
-  activeBank="main"; authTab(false);
+  activeBank="main"; authTab(false);$("review")?.close();
   clearTimeout(lockTimer);
   data = null;
   editLoan = null;
@@ -658,14 +658,14 @@ function render() {
   }
 }
 function authTab(register){
- enrollment="";$("seed").textContent="";$("newpw").value="";$("pw").value="";
+ enrollment="";$("seed").textContent="";$("qr").width=$("qr").width;$("newpw").value="";$("pw").value="";
  $("login").hidden=register;$("second").hidden=true;$("confirm-enroll").hidden=true;$("enroll").hidden=!register;
  $("auth-title").textContent=register?"Konto erstellen":"Anmelden";$("loginMsg").textContent="";
 }
 $("signin-tab").onclick=()=>authTab(false);$("signup-tab").onclick=()=>authTab(true);
 $("enroll").onsubmit=handle(async()=>{
  const r=await api("register",{username:$("newname").value.trim(),password:$("newpw").value});
- $("newpw").value="";enrollment=r.token;$("seed").textContent=r.secret;$("enroll").hidden=true;$("confirm-enroll").hidden=false;
+ $("newpw").value="";enrollment=r.token;$("seed").textContent=r.secret;drawQr(r.qr);$("enroll").hidden=true;$("confirm-enroll").hidden=false;
 });
 $("confirm-enroll").onsubmit=handle(async()=>{
  await api("register/confirm",{token:enrollment,code:$("enroll-code").value});authTab(false);$("enroll-code").value="";status("Konto angelegt. Der Besitzer muss es noch freigeben.");

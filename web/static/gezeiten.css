@@ -404,3 +404,4 @@ select {
 .auth-tabs{display:flex;gap:8px;margin:12px 0 20px}.auth-tabs button{flex:1}.signin form:not([hidden]),#bankform{display:grid;gap:12px}#seed{overflow-wrap:anywhere;letter-spacing:.1em;color:#a8e7d4}#bank-select{max-width:62vw}
 
 .feed-panel{padding:14px 0}.feed-panel a{display:inline-block;padding:10px 14px;border-radius:8px}.feed-panel summary{cursor:pointer;padding:12px 0}.feed-panel form{max-width:480px;display:grid;gap:12px}
+#qr{display:block;max-width:100%;height:auto;margin:8px auto}#review{color-scheme:dark}#review form,#review fieldset{display:grid;gap:10px}#review fieldset{border:1px solid #679497;border-radius:10px}#review input:not([type=checkbox]),#review select{width:100%;box-sizing:border-box}
