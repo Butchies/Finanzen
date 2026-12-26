@@ -86,7 +86,11 @@ public class Main extends Activity {
   web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setCacheMode(WebSettings.LOAD_NO_CACHE);
   web.addJavascriptInterface(new Exports(),"GezeitenExport");
   web.setWebViewClient(new WebViewClient(){
-   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !same(r.getUrl())||!"/".equals(r.getUrl().getPath());}
+   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri uri=r.getUrl();
+    if(r.isForMainFrame() && ("https://banking.postbank.de/".equals(uri.toString())||"https://www.paypal.com/reports/dlog".equals(uri.toString()))){
+      try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException e){Toast.makeText(Main.this,"Kein Browser verfügbar",Toast.LENGTH_LONG).show();}return true;
+    }
+    return !same(r.getUrl())||!"/".equals(r.getUrl().getPath());}
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     Uri u=r.getUrl();if(!same(u))return deny();String path=u.getPath();
     if(path.startsWith("/api/")&&!r.isForMainFrame())return null;

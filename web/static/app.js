@@ -237,6 +237,29 @@ function amount(v) {
     '<b class="' + (v < 0 ? "expense" : "income") + '">' + esc(euro(v)) + "</b>"
   );
 }
+function feedBox(provider){
+  const bank=provider==="postbank", state=data.feeds?.[provider]||{};
+  const url=bank?"https://banking.postbank.de/":"https://www.paypal.com/reports/dlog";
+  let html='<div class="feed-panel"><a class="light" href="'+url+'" rel="noreferrer">'+(bank?"Postbank öffnen · Umsätze als CSV":"PayPal-Aktivitätsbericht öffnen")+'</a>';
+  if(state.connected){
+    return html+'<p>'+esc(state.status)+(state.through?" · Stand "+date(state.through):"")+'</p>'+(state.through?'<button id="latest-feed">Aktuelle CSV speichern</button>':'')+'<button id="unlink">Verbindung trennen</button></div>';
+  }
+  if(bank&&!data.fintsReady)return html+'<p>CSV im Online-Banking unter den Kontoumsätzen exportieren. Für den täglichen Direktabruf benötigt der Server eine registrierte FinTS-Produkt-ID.</p></div>';
+  return html+'<details><summary>Täglichen Abruf einrichten</summary><form id="feedform">'+
+    input("feed-login",bank?"Postbank ID":"PayPal Live Client-ID","text","","required")+
+    input("feed-secret",bank?"Banking-PIN":"PayPal Live Client-Secret","password","","required autocomplete=off")+
+    (bank?input("feed-iban","Postbank-IBAN","text","","required"):"")+
+    '<p>Der Server hinterlegt die Zugangsdaten verschlüsselt für den täglichen Lesezugriff auf dieses Konto.</p><button>Verbinden</button></form></details></div>';
+}
+function bindFeed(provider){
+ const endpoint="feed/"+provider+"/",target="?account="+encodeURIComponent(activeBank);
+ if($("feedform"))$("feedform").onsubmit=handle(async()=>{
+  await api(endpoint+"connect"+target,{login:$("feed-login").value,secret:$("feed-secret").value,iban:$("feed-iban")?.value||""});
+  await refresh();
+ });
+ if($("latest-feed"))$("latest-feed").onclick=handle(async()=>{const r=await api(endpoint+"file"+target);download(provider+"-umsaetze.csv","\ufeff"+r.text,"text/csv");});
+ if($("unlink"))$("unlink").onclick=handle(async()=>{if(confirm("Täglichen Abruf trennen?")){await api(endpoint+"disconnect"+target,{});await refresh();}});
+}
 function importBox() {
   return '<label>CSV-Datei importieren<input id="csv" type="file" accept=".csv,.txt,text/csv"></label>';
 }
@@ -490,11 +513,11 @@ function render() {
       '<div class="formgrid">' +
         input("filter", "Buchungen durchsuchen", "search") +
         importBox() +
-        '</div><div id="list"></div>',
+        '</div>'+feedBox('postbank')+'<div id="list"></div>',
     );
     bookRows();
     $("filter").oninput = bookRows;
-    csvBind("bank");
+    csvBind("bank");bindFeed("postbank");
   } else if (page === pages[2]) {
     box.innerHTML = panel(
       "Nächste 45 Tage",
@@ -561,7 +584,7 @@ function render() {
   } else if (page === pages[5]) {
     box.innerHTML = panel(
       "PayPal mit Bankkonto abgleichen",
-      importBox() +
+      importBox() +feedBox("paypal")+
         table(
           ["Datum", "Partner", "Betrag", "Bankabgleich"],
           data.paypal.map((r) => [
@@ -572,7 +595,7 @@ function render() {
           ]),
         ),
     );
-    csvBind("paypal");
+    csvBind("paypal");bindFeed("paypal");
   } else if (page === pages[6]) {
     box.innerHTML = panel(
       "E-Mails lesen",

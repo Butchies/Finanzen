@@ -4,7 +4,7 @@ WORKDIR /build
 COPY requirements.txt .
 # On 32-bit ARM some packages publish source distributions only.
 RUN if [ "$TARGETARCH" = arm ] || [ "$(dpkg --print-architecture)" = armhf ]; then \
-      apt-get update && apt-get install -y --no-install-recommends build-essential cargo rustc pkg-config libssl-dev libffi-dev; \
+      apt-get update && apt-get install -y --no-install-recommends build-essential cargo rustc pkg-config libssl-dev libffi-dev libxml2-dev libxslt1-dev zlib1g-dev; \
     fi && pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
 FROM python:3.12-slim-trixie

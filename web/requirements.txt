@@ -3,3 +3,5 @@ uvicorn>=0.30,<1
 cryptography>=44.0.2
 webauthn==2.7.0
 pyotp==2.9.0
+fints==5.0.1
+tzdata

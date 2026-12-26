@@ -15,3 +15,6 @@ Android 11 oder neuer, aktuelles Android System WebView und eingerichtete starke
 
 ## PC und Konten
 Gezeiten-Windows.exe öffnet die voreingestellte NAS-Adresse im Windows-x64-Standardbrowser. Andere Adressen direkt im Browser öffnen. Unter „Bank & Karten“ eine Bezeichnung und IBAN oder Kartennummer eingeben. Gezeiten erkennt IBAN, Visa und Mastercard lokal. Nur Typ, Bezeichnung und die letzten vier Zeichen verlassen das Gerät. Im Kontowähler das Ziel auswählen, bevor eine CSV importiert wird. Die Einrichtung stellt keine Live-Verbindung zur Bank her.
+
+## Tägliche Aktualisierung (2.1)
+Unter Buchungen oder PayPal beim gewünschten Konto „Täglichen Abruf einrichten“ öffnen. Zugänge ausschließlich auf dem eigenen HTTPS-Server eingeben. Bei Postbank zuerst die FinTS-Produkt-ID des Betreibers wie in README-KI.md beschrieben setzen. PayPal benötigt eigene Live-API-Zugangsdaten mit Transaction-Search-Berechtigung. Ohne diese Voraussetzungen führen die Schaltflächen direkt zur Bankanmeldung bzw. zum PayPal-Aktivitätsbericht. Dort CSV auswählen und einmal in Gezeiten importieren. Manuelle Downloads müssen bei neuen Umsätzen wiederholt werden.

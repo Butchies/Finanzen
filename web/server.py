@@ -32,6 +32,7 @@ from webauthn.helpers.structs import (
 )
 from webauthn.helpers.exceptions import WebAuthnException
 
+import connections
 import ledger
 import vault
 
@@ -76,9 +77,11 @@ async def lifespan(app):
     with (vault.ROOT / ".server.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         cleanup = asyncio.create_task(expire_sessions())
+        daily=asyncio.create_task(connections.worker())
         try:
             yield
         finally:
+            daily.cancel()
             cleanup.cancel()
             sessions.clear()
 
@@ -387,17 +390,85 @@ def add_bank(req:Request,body:Bank):
         return {"id":key}
 
 
+class Feed(BaseModel):
+    login: str = Field(min_length=1,max_length=512)
+    secret: str = Field(min_length=1,max_length=1024)
+    iban: str = Field(default="",max_length=40)
+
+
+def feed_dir(s,rows,account,provider):
+    if provider not in connections.providers:
+        raise HTTPException(404)
+    selected(rows,account)
+    return connections.location(s["file"],account,provider)
+
+
+@app.post("/api/feed/{provider}/connect")
+def configure_feed(req:Request,provider:str,body:Feed,account:str="main"):
+    with mutex:
+        s=session(req)
+        path=feed_dir(s,vault.read(s["keys"]),account,provider)
+        iban=body.iban.replace(" ","").upper()
+        if provider=="postbank":
+            if not os.environ.get("FINTS_PRODUCT_ID"):
+                raise HTTPException(400,"FinTS-Produkt-ID am Server fehlt. Bitte CSV-Export verwenden.")
+            if not re.fullmatch(r"DE[0-9]{20}",iban):
+                raise HTTPException(400,"Deutsche Postbank-IBAN eingeben.")
+        try:
+            connections.configure(path,dict(login=body.login.strip(),secret=body.secret,iban=iban))
+        except FileExistsError:
+            raise HTTPException(409,"Zuerst die bestehende Verbindung trennen.")
+        return {"ok":True}
+
+
+@app.get("/api/feed/{provider}/file")
+def latest_feed(req:Request,provider:str,account:str="main"):
+    with mutex, connections.lock:
+        s=session(req)
+        path=feed_dir(s,vault.read(s["keys"]),account,provider)/"latest"
+        if not path.exists(): raise HTTPException(404,"Noch keine Umsatzdatei vorhanden.")
+        return {"text":connections.load(path)}
+
+
+@app.post("/api/feed/{provider}/disconnect")
+def disconnect_feed(req:Request,provider:str,account:str="main"):
+    with mutex:
+        s=session(req)
+        connections.disconnect(feed_dir(s,vault.read(s["keys"]),account,provider))
+        return {"ok":True}
+
+
 @app.get("/api/book")
 def book(req: Request, account: str="main"):
     with mutex:
         s = session(req)
         rows = vault.read(s["keys"])
+        subset=selected(rows,account)
+        feeds={}
+        with connections.lock:
+            pending=[]
+            for provider in connections.providers:
+                folder=connections.location(s["file"],account,provider)
+                feeds[provider]=connections.status(folder)
+                for file in sorted(folder.glob("*.feed")):
+                    ledger.import_csv(subset,{"source":provider,"text":connections.load(file)})
+                    pending.append(file)
+            if pending:
+                rows=replace_book(rows,account,subset)
+                vault.write(s["keys"],s["salt"],rows)
+                for file in pending:file.unlink()
         return dict(
-            ledger.view(selected(rows,account)),
+            ledger.view(subset), feeds=feeds, fintsReady=bool(os.environ.get("FINTS_PRODUCT_ID")),
             accounts=accounts(rows), account=account,
             expiresIn=max(0, int(s["expires"] - time.monotonic())),
             passkeys=sum(r[0] == "W" for r in rows),
         )
+
+
+def replace_book(rows,account,subset):
+    if account=="main":
+        return [r for r in rows if r[0] not in ("T","K","P","L","S")]+subset
+    return [r for r in rows if r[:2]!=["B",account]]+[["B",account,*r] for r in subset]
 
 
 @app.post("/api/book")
@@ -412,10 +483,7 @@ def change(req: Request, body: dict, account: str="main"):
             message = ledger.change(subset, body)
         except (ValueError, IndexError, KeyError, TypeError, ArithmeticError) as err:
             raise HTTPException(400, str(err) or "Ungültige Eingabe.")
-        if account=="main":
-            rows=[r for r in rows if r[0] not in ("T","K","P","L","S")]+subset
-        else:
-            rows=[r for r in rows if r[:2]!=["B",account]]+[["B",account,*r] for r in subset]
+        rows=replace_book(rows,account,subset)
         vault.write(s["keys"], s["salt"], rows)
         return {"message": message}
 
