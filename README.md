@@ -37,7 +37,7 @@ Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
 ## Sinnvolle nächste Änderungen (Stand 26.12.2026, Version 2.1)
 
-Noch nicht umgesetzt. Bis dahin Version 2.1 nicht aus dem Internet erreichbar machen.
+Gezeiten läuft im Heimnetz und von unterwegs. Die Punkte unten betreffen Version 2.1 und sind noch nicht umgesetzt.
 
 ### 1. Freischaltung nur mit Genehmigung des Besitzers
 - Registrierung ist standardmäßig ausgeschaltet.
@@ -59,7 +59,7 @@ Noch nicht umgesetzt. Bis dahin Version 2.1 nicht aus dem Internet erreichbar ma
 
 ### 4. Bedienung
 - Ersteinrichtung mit QR-Code.
-- Mindestlänge des Passworts 6 Zeichen nur im Heimnetz; bei Zugriff aus dem Internet 12 beibehalten.
+- Mindestlänge des Passworts 6 Zeichen.
 - Ein Kamera-Knopf, der Beleg oder Lohnzettel erkennt und die Werte zur Bestätigung einträgt.
 
 ### 5. Angaben zum Bauen der Server-Datei (.bin)
