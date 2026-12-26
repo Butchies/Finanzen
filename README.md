@@ -9,6 +9,12 @@
 
 [Ansicht auf dem PC](bilder/Web-PC.jpg) · [Ansicht auf Android](bilder/Web-Android.jpg)
 
+## Bestehende Installation aktualisieren
+
+Ausgangspunkt für Änderungen ist der aktuelle Projektstand. `referenz-1.5.0/` dient zum Nachschlagen einzelner Funktionen. Änderungen einzeln mit dem aktuellen Code abgleichen. Die unten genannten Ports, Pfade und Adressen beschreiben frühere Installationen. Bei einem Update haben die tatsächlich eingerichteten Werte Vorrang.
+
+Vor einem NAS-Update das verwendete Datenvolume, die Serverkonfiguration, Schlüssel und Proxy-Konfiguration ermitteln und zusammen sichern. Die Wiederherstellung auf einer getrennten Testinstallation prüfen. Dort das Update mit einer Kopie des Bestands durchspielen und Anmeldung mit bestehendem Konto, Kontostände, Buchungen, Abrufeinstellungen und Zugriff über die bisherige Serveradresse prüfen. Erst danach das Paket auf dem laufenden NAS einsetzen.
+
 ## Bisherige Windows-Anwendung
 
 Windows-Programm, das auf dem NAS liegt und vom PC gestartet wird.
