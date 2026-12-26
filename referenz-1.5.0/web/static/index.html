@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#082839" />
+    <title>Gezeiten · Finanz-Monitor</title>
+    <link rel="stylesheet" href="/assets/style.css" />
+    <link rel="stylesheet" href="/assets/gezeiten.css" />
+    <script defer src="/assets/gezeiten.js"></script>
+    <script defer src="/assets/app.js"></script>
+  </head>
+  <body data-studio="gezeiten">
+    <main id="gate">
+      <section class="signin">
+        <div class="brand"><i aria-hidden="true">≈</i> Finanz-Monitor</div>
+        <h1>Anmelden</h1>
+        <form id="login">
+          <label
+            >Passwort<input
+              type="password"
+              id="pw"
+              autocomplete="current-password"
+              required /></label
+          ><button>Weiter</button>
+        </form>
+        <form id="second" hidden>
+          <label
+            >Authenticator-Code<input
+              id="code"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="one-time-code"
+              required /></label
+          ><button>Anmelden</button
+          ><button type="button" class="light" id="finger" hidden>
+            Mit Fingerabdruck bestätigen
+          </button>
+        </form>
+        <p id="loginMsg" role="status"></p>
+      </section>
+    </main>
+    <dialog id="review"></dialog>
+    <div id="shell" class="tide" hidden>
+      <aside>
+        <div class="brand"><i aria-hidden="true">≈</i> Finanz-Monitor</div>
+        <nav id="nav" aria-label="Finanzbereiche"></nav>
+        <button id="logout" class="logout">Abmelden</button>
+      </aside>
+      <main class="workspace">
+        <header>
+          <div>
+            <small id="today"></small>
+            <h1 id="heading">Monatsübersicht</h1>
+          </div>
+          <label id="period">Zeitraum<input id="month" type="month" /></label>
+          <button type="button" id="cam" class="cam" title="Abfotografieren" aria-label="Abfotografieren">📷</button>
+          <input type="file" id="camShot" accept="image/*" capture="environment" hidden />
+          <input type="file" id="camPick" accept="image/*" hidden />
+        </header>
+        <div id="content"></div>
+        <p id="message" role="status"></p>
+      </main>
+    </div>
+  </body>
+</html>

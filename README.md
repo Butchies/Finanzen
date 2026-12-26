@@ -34,3 +34,94 @@ Selbst bauen: `build.bat` ausführen.
 
 Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
+
+## Sinnvolle nächste Änderungen (Stand 26.12.2026, Version 2.1)
+
+Noch nicht umgesetzt. Bis dahin Version 2.1 nicht aus dem Internet erreichbar machen.
+
+### 1. Freischaltung nur mit Genehmigung des Besitzers
+- Registrierung ist standardmäßig ausgeschaltet.
+- Der Besitzer (Admin) wird einmalig bei der Einrichtung im Heimnetz festgelegt.
+- Neue Konten entstehen nur über einen Einladungscode, den der Besitzer erzeugt (einmal gültig, läuft nach 24 Stunden ab).
+- Jedes neue Konto bleibt gesperrt, bis der Besitzer es in der App freigibt. Vorher kein Login und kein Datenabruf.
+- Der Besitzer sieht alle Konten und kann sie sperren oder löschen.
+- Offene Anfragen sind begrenzt, damit niemand den Server damit füllt.
+
+### 2. Weiterer Schutz
+- Sperre nach Fehlversuchen je Absenderadresse und Benutzer statt für alle gemeinsam.
+- Banking-PIN nicht dauerhaft speichern. Falls der tägliche Abruf sie braucht: Schlüssel getrennt von den Daten aufbewahren und den Abruf je Konto abschaltbar machen.
+
+### 3. Betrieb auf der WD My Cloud EX2 Ultra
+- Basis-Image `arm32v7/debian:bullseye-slim` statt `trixie` (Debian 11 erhält keine Sicherheitsupdates mehr, daher nur Übergangslösung).
+- Container mit `--network host` starten.
+- Serveradresse einstellbar statt fest `finanzen.home.arpa:8443`, auch in Android-App und Windows-Starter.
+- Installationsskript nach `Nas_Prog/Gezeiten` kopieren lassen.
+
+### 4. Bedienung
+- Ersteinrichtung mit QR-Code.
+- Mindestlänge des Passworts 6 Zeichen nur im Heimnetz; bei Zugriff aus dem Internet 12 beibehalten.
+- Ein Kamera-Knopf, der Beleg oder Lohnzettel erkennt und die Werte zur Bestätigung einträgt.
+
+### 5. Angaben zum Bauen der Server-Datei (.bin)
+
+Zielgerät
+- WD My Cloud EX2 Ultra, OS 5, ARMv7 (32 Bit), Docker über die WD-App.
+
+Erfahrungen auf diesem Gerät
+- `python:3.12-slim-trixie` startet nicht. `arm32v7/debian:bullseye-slim` verwenden (Python 3.9, der Code muss dazu passen).
+- Das Quellverzeichnis `bullseye-security` liefert 404. Im Dockerfile nur die Hauptquelle verwenden.
+- Veröffentlichte Docker-Ports antworten nicht (`Empty reply from server`). `--network host` verwenden.
+- Port 8921 ist belegt.
+
+Funktionierender Aufbau (Stand 1.2.x)
+- uvicorn nur auf `127.0.0.1:8098`.
+- HTTPS über den vorhandenen Apache-Webserver mit eigenem VirtualHost auf Port 8931, `ProxyPass` mit `timeout=240`.
+- `FINANZ_ORIGIN` muss genau der Adresse im Browser entsprechen (einstellbar, nicht fest im Skript).
+- Ersteinrichtung nur im Heimnetz auf Port 8099.
+- Datenvolume `gezeiten-data` beibehalten und vor jedem Update sichern.
+- Vor dem Start alte Container entfernen, die dieses Volume nutzen (sonst Sperrfehler beim Start).
+
+Paket bauen
+- `nas/Gezeiten` in ein frisches Verzeichnis `Gezeiten` kopieren, `web` ohne Daten und Konfiguration hinein.
+- Darin `mksapkg-OS5 -E -s -m MyCloudEX2Ultra` ausführen (Projekt paul-norman/WD-NAS-App-Builder).
+- Versionsnummer in `apkg.rc` und Docker-Tag gleich halten.
+- Keine Benutzerdaten, `.env`, privaten Schlüssel oder Zertifikate einpacken.
+- Danach `downloads/SHA256SUMS` neu erzeugen.
+
+### 6. Weitere NAS-Punkte
+
+Pakete und Image
+- Auf dem NAS nichts kompilieren: fertige ARMv7-Pakete (Wheels, Python 3.9) beim Bauen der .bin herunterladen und mit `--no-index` installieren.
+- Geprüfte Versionen: fastapi 0.128.8, uvicorn 0.39.0, starlette 0.49.3, pydantic 2.13.5, pydantic-core 2.46.5, cryptography 45.0.7, webauthn 2.7.0, pyotp 2.9.0.
+- `python3-cffi-backend` aus Debian mitinstallieren. Für die Fotoerkennung zusätzlich `tesseract-ocr` und `tesseract-ocr-deu`.
+- Falls die Debian-Hauptquelle wegfällt: `archive.debian.org` als Ersatz.
+- Neue Abhängigkeiten aus 2.1 (`fints`, `requests`, `tzdata`) sind auf dem Gerät noch nicht erprobt.
+
+Paket und Start
+- WD ruft `install.sh <entpacktes Paket> <Nas_Prog>` auf.
+- Der Start läuft im Hintergrund (sonst Zeitüberschreitung im Dashboard), wartet auf Docker und prüft, ob der Server antwortet.
+- Docker liegt unter `/mnt/HD/HD_a2/Nas_Prog/docker/docker` (in `PATH` aufnehmen).
+- Einstellungen in `/mnt/HD/HD_a2/gezeiten.conf` (bleibt bei Updates erhalten), Protokoll in `/mnt/HD/HD_a2/gezeiten.log`.
+- Zum Bauen wurde `mksapkg-OS5` aus `WDCommunity/wdpksrc` verwendet (mit OpenSSL-Legacy-Provider).
+
+Zugriff von außen
+- Der Apache-Proxy gehört zur Website (`/mnt/HD/HD_a2/butchies-raucherstube/https-proxy`). Eigene Datei `gezeiten.conf` per `Include` einbinden, deren Zertifikat mitnutzen.
+- Vor der Änderung sichern, mit `httpd -t` prüfen, bei Fehler zurücksetzen.
+- Den Port (8931) in Internet-Hub **und** Fritzbox freigeben (doppeltes NAT).
+
+### 7. Mitgelieferter Code: `referenz-1.5.0/`
+Stand 1.5.0, auf dem die NAS-Angaben oben beruhen. Er ist noch **nicht** mit Version 2.1 zusammengeführt.
+
+| Pfad in `referenz-1.5.0/` | Inhalt |
+|---|---|
+| `nas/Gezeiten/` | NAS-Skripte, Dockerfile, ARM-Paketliste |
+| `build-nas.sh` | baut die Server-Datei: `sh build-nas.sh` |
+| `web/` | Server und Oberfläche samt QR-Einrichtung, Kamera-Knopf und Tests |
+| `windows/` | Einrichtungsassistent für Windows |
+| `clients/android/` | Quellen der Android-Start-App |
+
+Benötigt zum Bauen: Linux, `git`, `pip`, Internet. Für Windows-Assistent zusätzlich Mono (`mcs`), für die APK JDK und Android-Build-Tools.
+
+Vor dem Bauen `DEINE-ADRESSE.duckdns.org` durch die eigene Adresse ersetzen. Signierschlüssel, Passwörter und Zugangsdaten sind nicht enthalten.
+
+Vom Assistenten auf NAS, Handy und Windows nicht selbst getestet. Der Serverstart mit 1.2.x lief auf dem NAS; spätere Versionen sind dort unbestätigt.
