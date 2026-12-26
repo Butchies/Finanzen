@@ -1,0 +1,13 @@
+Package: Gezeiten
+Version: 1.0.0
+Packager: Butchies
+Homepage: https://github.com/Butchies/Finanzen
+Description: Finanz-Monitor mit HTTPS und verschluesselter SQLite-Datenbank
+AddonShowName: Gezeiten
+AddonUsedPort: 8443
+AddonDefaultPort: 8443
+CenterType: 0
+UserControl: 1
+MinFWVer: 5.00.000
+IndividualFlag: 1
+Hidden: off

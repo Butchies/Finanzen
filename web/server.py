@@ -171,7 +171,7 @@ class Credential(BaseModel):
 def login(req: Request, res: Response, body: Password):
     with mutex:
         throttle()
-        if not vault.FILE.exists():
+        if not vault.exists():
             raise HTTPException(
                 503, "Das Konto muss zuerst am Server eingerichtet werden."
             )

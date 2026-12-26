@@ -11,7 +11,7 @@ def main():
     vault.ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (vault.ROOT / ".server.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if vault.FILE.exists():
+        if vault.exists():
             raise SystemExit("FinanzDaten.txt ist bereits vorhanden.")
         pw = getpass.getpass("Neues Passwort (mindestens 12 Zeichen): ")
         if len(pw) < 12 or pw != getpass.getpass("Passwort wiederholen: "):

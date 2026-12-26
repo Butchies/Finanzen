@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import sqlite3
 from pathlib import Path
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -13,7 +14,24 @@ ROOT = Path(os.environ.get("FINANZ_DATA", "data"))
 FILE = ROOT / "FinanzDaten.txt"
 
 
+def database():
+    return FILE.with_name("Gezeiten.sqlite3")
+
+
+def use_database():
+    return os.environ.get("FINANZ_STORAGE") == "sqlite"
+
+
+def exists():
+    return FILE.exists() or (use_database() and database().exists())
+
+
 def unpack():
+    if use_database() and database().exists():
+        with sqlite3.connect(database()) as conn:
+            record = conn.execute("SELECT payload FROM vault WHERE id=1").fetchone()
+        if record:
+            return bytes(record[0])
     raw = FILE.read_text(encoding="utf-8-sig")
     if not raw.startswith("FM1:"):
         raise ValueError("Verschlüsselte FM1-Datei erforderlich")
@@ -49,6 +67,13 @@ def write(keys, salt, rows):
         + cipher.update(pad.update(plain) + pad.finalize())
         + cipher.finalize()
     )
+    if use_database():
+        encrypted = payload + hmac.digest(keys[32:], payload, "sha256")
+        with sqlite3.connect(database()) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS vault(id INTEGER PRIMARY KEY, payload BLOB NOT NULL)")
+            conn.execute("INSERT OR REPLACE INTO vault SELECT 2,payload FROM vault WHERE id=1")
+            conn.execute("INSERT OR REPLACE INTO vault VALUES(1,?)", (encrypted,))
+        return
     encoded = b"FM1:" + base64.b64encode(
         payload + hmac.digest(keys[32:], payload, "sha256")
     )

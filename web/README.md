@@ -1,6 +1,6 @@
 # Finanz-Monitor auf dem Server
 
-Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTTPS-Adresse. Buchungen, Kategorien, Lohnzettel und Kredite liegen gemeinsam in der verschlüsselten FinanzDaten.txt auf dem Server. Der Webserver braucht genau einen Prozess und exklusiven Schreibzugriff auf seinen Datenordner.
+Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTTPS-Adresse. Buchungen, Kategorien, Lohnzettel und Kredite liegen gemeinsam in der SQLite-Datenbank Gezeiten.sqlite3 mit verschlüsseltem FM1-Inhalt (bei Docker Compose). Der Webserver braucht genau einen Prozess und exklusiven Schreibzugriff auf seinen Datenordner.
 
 ## Start im Heimnetz
 
@@ -22,7 +22,7 @@ Ein privates Finanzkonto für PC und Android. Beide Geräte öffnen dieselbe HTT
 ## Betrieb und Sicherung
 
 - Für ein Backup den Dienst finanz stoppen und das gesamte Volume finanzdaten sichern. Das Volume zertifikate getrennt geschützt sichern. Erneut starten mit `docker compose up -d`.
-- Die letzte verschlüsselte Dateiversion liegt zusätzlich als FinanzDaten.bak neben der aktuellen Datei. Beide enthalten vertrauliche Finanzdaten.
+- Im SQLite-Betrieb enthält die Datenbank auch die vorherige verschlüsselte Version. Der Dateimodus verwendet FinanzDaten.bak.
 - Nach 20 Minuten endet eine Anmeldung automatisch. Bei Konflikten zwischen Geräten fordert die Anwendung zum Aktualisieren auf. Den Serverdatenordner nicht gleichzeitig mit der Windows-EXE bearbeiten.
 - Einen verlorenen Geräte-Passkey nach Anmeldung mit Passwort und Authenticator unter **Anmeldung** entfernen. Zur erneuten Einrichtung ist ein funktionierender Authenticator oder ein anderer registrierter Passkey erforderlich.
 - Lokaler Funktionstest ohne Reverse-Proxy: im Ordner web eine virtuelle Python-3.12-Umgebung einrichten, `pip install -r requirements.txt`, `python setup_account.py`, dann `uvicorn server:app --host 127.0.0.1 --port 8000`. Am selben PC `http://localhost:8000` öffnen. Für Android ist die HTTPS-Adresse erforderlich.

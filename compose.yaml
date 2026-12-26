@@ -3,6 +3,7 @@ services:
     build: ./web
     restart: unless-stopped
     environment:
+      FINANZ_STORAGE: sqlite
       FINANZ_ORIGIN: https://${FINANZ_HOST:?FINANZ_HOST in .env setzen}
       FINANZ_IMAP_HOST: ${FINANZ_IMAP_HOST:-}
     volumes:
