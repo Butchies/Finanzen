@@ -125,3 +125,42 @@ Benötigt zum Bauen: Linux, `git`, `pip`, Internet. Für Windows-Assistent zusä
 Vor dem Bauen `DEINE-ADRESSE.duckdns.org` durch die eigene Adresse ersetzen. Signierschlüssel, Passwörter und Zugangsdaten sind nicht enthalten.
 
 Vom Assistenten auf NAS, Handy und Windows nicht selbst getestet. Der Serverstart mit 1.2.x lief auf dem NAS; spätere Versionen sind dort unbestätigt.
+
+### 8. Prüfergebnis Version 2.1 (26.12.2026)
+
+| Bereich | Befund | Siehe |
+|---|---|---|
+| NAS | Basis-Image `trixie`, kein `--network host`, Adresse fest, Installationsziel `Nas_Prog` statt `Nas_Prog/Gezeiten` | Abschnitt 3 und 5 |
+| Zugang | Registrierung offen, Sperre gilt für alle gemeinsam | Abschnitt 1 und 2 |
+| Abruf | Banking-PIN und Schlüssel liegen auf derselben Platte | Abschnitt 2 |
+| Apps | Android und Windows voreingestellt auf `finanzen.home.arpa` | Abschnitt 3 |
+| Anleitung | teils noch „2.0“ | `INSTALLATION.md`, `README-KI.md` |
+
+Die 5 mitgelieferten Tests liefen durch, die Prüfsummen stimmten. Die NAS-Befunde stammen aus früheren Erfahrungen auf dem Gerät. Nicht geprüft: NAS, Docker-Build, Handy, Windows, echter Abruf bei Postbank und PayPal.
+
+### 9. Wünsche an die Bedienung
+- Ein Knopf richtet alles ein. Passwort nur einmal eingeben.
+- QR-Code bei der Ersteinrichtung statt Abtippen des Schlüssels.
+- Ein Kamera-Symbol oben rechts: Programm erkennt Lohnzettel, Bankumsatz, PayPal oder Kredit selbst und zeigt die Werte zur Bestätigung.
+- Fotos werden nicht gespeichert, nur die bestätigten Werte.
+- Lohnzettel landen beim passenden Monat.
+- Eine kleine KI auf dem Server ordnet Buchungen zu.
+- Kein direkter Mailabruf nötig. Falls später doch: Outlook/MSN braucht OAuth2, Anmeldung mit Passwort über IMAP geht nicht.
+
+In `referenz-1.5.0/` sind QR-Code, Kamera-Knopf, Texterkennung und Zuordnung bereits umgesetzt.
+
+### 10. Windows-Assistent und Android
+Windows (`sh windows/build.sh`, braucht `mcs` und `pip`; Ergebnis `dist/Gezeiten-Einrichtung.exe`)
+- Felder: NAS-Adresse im Heimnetz, SSH-Benutzer, Internet-Adresse, Port von außen, Mailserver (optional).
+- „Alles automatisch einrichten“ überträgt die Dateien und ruft `assist.sh` auf. Das SSH-Passwort wird nur im schwarzen Fenster eingegeben und nicht gespeichert.
+- Voraussetzung: OpenSSH-Client unter Windows, SSH am NAS eingeschaltet, Docker-App installiert.
+
+Android (`sh clients/android/build.sh`; braucht `aapt`, `apksigner`, `zipalign`, `dalvik-exchange`, `javac`, Android-Plattform 23)
+- `KEYSTORE` und `KEYPASS` als Umgebungsvariablen setzen.
+- Die 1.5.0-App öffnet nur die Serveradresse. Für Updates denselben Signierschlüssel verwenden, sonst muss die alte App vorher deinstalliert werden.
+
+### 11. Reihenfolge der offenen Arbeiten
+1. Freischaltung nur mit Genehmigung.
+2. NAS-Korrekturen in 2.1 übernehmen.
+3. Kamera-Erkennung und QR-Einrichtung aus 1.5.0 übernehmen.
+4. Neue Server-Datei bauen und auf dem NAS testen.
