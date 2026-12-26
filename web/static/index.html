@@ -3,15 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#103c36" />
-    <title>Finanz-Monitor</title>
+    <meta name="theme-color" content="#082839" />
+    <title>Gezeiten · Finanz-Monitor</title>
     <link rel="stylesheet" href="/assets/style.css" />
+    <link rel="stylesheet" href="/assets/gezeiten.css" />
+    <script defer src="/assets/gezeiten.js"></script>
     <script defer src="/assets/app.js"></script>
   </head>
-  <body>
+  <body data-studio="gezeiten">
     <main id="gate">
       <section class="signin">
-        <div class="brand"><i aria-hidden="true">F</i> Finanz-Monitor</div>
+        <div class="brand"><i aria-hidden="true">≈</i> Finanz-Monitor</div>
         <h1>Anmelden</h1>
         <form id="login">
           <label
@@ -39,9 +41,9 @@
         <p id="loginMsg" role="status"></p>
       </section>
     </main>
-    <div id="shell" hidden>
+    <div id="shell" class="tide" hidden>
       <aside>
-        <div class="brand"><i aria-hidden="true">F</i> Finanz-Monitor</div>
+        <div class="brand"><i aria-hidden="true">≈</i> Finanz-Monitor</div>
         <nav id="nav" aria-label="Finanzbereiche"></nav>
         <button id="logout" class="logout">Abmelden</button>
       </aside>

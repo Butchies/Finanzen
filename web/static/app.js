@@ -32,7 +32,6 @@ const pages = [
 ];
 let data,
   page = pages[0],
-  chartObserver,
   lockTimer,
   editLoan = null;
 function status(s) {
@@ -40,7 +39,6 @@ function status(s) {
 }
 function locked() {
   clearTimeout(lockTimer);
-  if (chartObserver) chartObserver.disconnect();
   data = null;
   editLoan = null;
   $("content").replaceChildren();
@@ -229,110 +227,10 @@ const current = () =>
   data.transactions.filter((r) => r[0].startsWith($("month").value));
 const totals = (rs) =>
   rs.reduce(([i, o], r) => (r[1] >= 0 ? [i + r[1], o] : [i, o - r[1]]), [0, 0]);
-function summary() {
-  const tx = current(),
-    [inc, out] = totals(tx),
-    cats = new Map();
-  tx.filter((r) => r[1] < 0).forEach((r) =>
-    cats.set(r[4], (cats.get(r[4]) || 0) - r[1]),
-  );
-  return (
-    '<div class="kpis">' +
-    [
-      ["Monatssaldo", inc - out],
-      ["Einnahmen", inc],
-      ["Ausgaben", out],
-    ]
-      .map(
-        ([k, v]) =>
-          '<div class="card">' + k + "<b>" + esc(euro(v)) + "</b></div>",
-      )
-      .join("") +
-    '</div><div class="split">' +
-    panel(
-      "Sechs Monate im Verlauf",
-      '<canvas id="chart" role="img" aria-label="Einnahmen und Ausgaben der letzten sechs Monate"></canvas><div class="legend">Grün · Einnahmen &nbsp; / &nbsp; Ocker · Ausgaben</div>',
-    ) +
-    panel(
-      "Ausgaben nach Kategorie",
-      [...cats]
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => row(k, euro(v)))
-        .join("") || empty("Noch keine Ausgaben in diesem Monat."),
-    ) +
-    "</div>" +
-    panel(
-      "Letzte Buchungen",
-      simpleTx(tx.slice(0, 5)) +
-        '<div class="actions">' +
-        button("openBook", "Buchungen öffnen", true) +
-        button("export", "Monatsauswertung exportieren", true) +
-        "</div>",
-    ) +
-    (data.due.length
-      ? panel(
-          "Als Nächstes fällig",
-          row(
-            date(data.due[0][0]) + " · " + data.due[0][1],
-            euro(data.due[0][2]),
-          ),
-        )
-      : "")
-  );
-}
-function simpleTx(tx) {
-  return table(
-    ["Datum", "Zahlungspartner", "Betrag"],
-    tx.map((r) => [date(r[0]), esc(r[2] || r[3]), amount(r[1])]),
-  );
-}
 function amount(v) {
   return (
     '<b class="' + (v < 0 ? "expense" : "income") + '">' + esc(euro(v)) + "</b>"
   );
-}
-function draw() {
-  const c = $("chart");
-  if (!c) return;
-  const w = c.clientWidth,
-    h = 174,
-    scale = window.devicePixelRatio || 1;
-  c.width = w * scale;
-  c.height = h * scale;
-  const ctx = c.getContext("2d");
-  ctx.scale(scale, scale);
-  let [y, m] = $("month").value.split("-").map(Number);
-  const series = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(y, m - 6 + i, 1);
-    return [
-      d.toLocaleString("de-DE", { month: "short" }),
-      ...totals(
-        data.transactions.filter((r) => r[0].startsWith(iso(d).slice(0, 7))),
-      ),
-    ];
-  });
-  const max = Math.max(1, ...series.flatMap((r) => r.slice(1))),
-    step = w / 6;
-  ctx.strokeStyle = "#e2e8df";
-  for (const line of [25, 65, 105, 145]) {
-    ctx.beginPath();
-    ctx.moveTo(0, line);
-    ctx.lineTo(w, line);
-    ctx.stroke();
-  }
-  series.forEach(([label, a, b], i) => {
-    const x = (i + 0.5) * step,
-      width = Math.min(19, step * 0.26);
-    [a, b].forEach((v, j) => {
-      ctx.fillStyle = j ? "#ba8250" : "#23866e";
-      const height = (120 * v) / max;
-      ctx.fillRect(x + (j ? 1 : -width - 1), 145 - height, width, height);
-    });
-    ctx.fillStyle = "#516761";
-    ctx.textAlign = "center";
-    ctx.font = "12px system-ui";
-    ctx.fillText(label, x, 166);
-  });
 }
 function importBox() {
   return '<label>CSV-Datei importieren<input id="csv" type="file" accept=".csv,.txt,text/csv"></label>';
@@ -564,7 +462,6 @@ function loanForm() {
   );
 }
 function render() {
-  if (chartObserver) chartObserver.disconnect();
   $("heading").textContent = page;
   $("period").hidden = ![pages[0], pages[1], pages[3]].includes(page);
   [...$("nav").children].forEach((b) =>
@@ -572,14 +469,11 @@ function render() {
   );
   const box = $("content");
   if (page === pages[0]) {
-    box.innerHTML = summary();
-    chartObserver = new ResizeObserver(draw);
-    chartObserver.observe($("chart"));
-    $("openBook").onclick = () => {
-      page = pages[1];
-      render();
-    };
-    $("export").onclick = monthsCSV;
+    $("heading").textContent="Kontoverlauf";
+    const tx=current().slice().sort((a,b)=>a[0].localeCompare(b[0]));
+    tideHome(box,tx,...totals(tx));
+    box.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{page=pages[Number(b.dataset.go)];render();});
+    $("export-months").onclick=monthsCSV;
   } else if (page === pages[1]) {
     box.innerHTML = panel(
       "Kontoumsätze",
