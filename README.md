@@ -11,6 +11,8 @@
 
 **Gezeiten auf dem NAS öffnen:** https://butchies-groove.duckdns.org:8931/ (HTTPS-Port 8931). In der bereits veröffentlichten Android-App unter „Server“ diese vollständige Adresse eintragen.
 
+**NAS-Paket 2.1.1** für die WD My Cloud EX2 Ultra mit OS 5: [BIN herunterladen](downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin). Das Paket verwendet die Anwendung aus 2.1, ARMv7-Python-Pakete und den vorhandenen Apache-Proxy. Der Paketinhalt wurde geprüft. Der Gerätetest steht aus. Bauen mit `sh build-nas.sh`. Für Python 3.9 enthält das NAS-Paket FinTS 5.0.0. Ein echter Bankabruf wurde nicht getestet.
+
 ## Bestehende Installation aktualisieren
 
 Ausgangspunkt für Änderungen ist der aktuelle Projektstand. `referenz-1.5.0/` dient zum Nachschlagen einzelner Funktionen. Änderungen einzeln mit dem aktuellen Code abgleichen. Die unten genannten Ports, Pfade und Adressen beschreiben frühere Installationen. Bei einem Update haben die tatsächlich eingerichteten Werte Vorrang.

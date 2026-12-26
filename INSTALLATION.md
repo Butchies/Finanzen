@@ -1,9 +1,9 @@
 # Gezeiten 2.1 installieren
 
-## WD My Cloud EX2 Ultra (OS 5)
+## WD My Cloud EX2 Ultra (OS 5), NAS-Paket 2.1.1
 1. Docker auf dem NAS aktivieren. Der erste ARMv7-Build benötigt Internet, freien Speicher und RAM. Der vorhandene Apache-Proxy nimmt HTTPS auf Port 8931 an und leitet an 127.0.0.1:8098 weiter.
 2. Vor einem Update beide Volumes gezeiten-data und gezeiten-tls sichern, während gezeiten-server und gezeiten-https gestoppt sind.
-3. Die bisher veröffentlichte BIN enthält noch die frühere Netzwerkkonfiguration. Die folgenden Schritte gelten für ein neu gebautes Paket. Im WD-Dashboard unter Apps das Paket downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin manuell installieren und aktivieren. Das Paket baut das Serverimage beim Start. Mit docker logs gezeiten-server den Start prüfen.
+3. Im WD-Dashboard unter Apps das Paket downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin manuell installieren und aktivieren. Das Paket baut das Serverimage beim Start. Den Start unter `/mnt/HD/HD_a2/gezeiten.log` prüfen. Bestehende Einstellungen in `/mnt/HD/HD_a2/gezeiten.conf` haben Vorrang. Auch diese Datei vor dem Update sichern.
 4. Die vorhandene HTTPS-Konfiguration und das Zertifikat des Apache-Proxys beibehalten.
 5. https://butchies-groove.duckdns.org:8931 öffnen. Mit bestehendem Konto anmelden. Das bestehende Einzelkonto ist als Benutzer **bestand** mit bisherigem Passwort und Authenticator erreichbar.
 
