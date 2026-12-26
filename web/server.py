@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import threading
 import time
 from collections import deque
@@ -52,7 +53,7 @@ secure = url.scheme == "https"
 cookie = "__Host-finanzen" if secure else "finanzen-local"
 mutex = threading.RLock()
 sessions = {}
-attempts = deque()
+attempts = {}
 last_steps = {}
 enrollments = {}
 static = Path(__file__).parent / "static"
@@ -144,13 +145,21 @@ def session(req, active=True):
     return s
 
 
-def throttle():
+def throttle(req, name=""):
+    # Je Absender und Benutzer zählen, damit niemand andere aussperren kann.
+    # Apache hängt die echte Adresse als letzten Eintrag an X-Forwarded-For an.
+    who = req.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    who = who or (req.client.host if req.client else "?")
     now = time.monotonic()
-    while attempts and attempts[0] < now - 60:
-        attempts.popleft()
-    if len(attempts) >= 15:
+    for key in list(attempts):
+        while attempts[key] and attempts[key][0] < now - 60:
+            attempts[key].popleft()
+        if not attempts[key]:
+            del attempts[key]
+    queue = attempts.setdefault((who, name), deque())
+    if len(queue) >= 15:
         raise HTTPException(429, "Zu viele Versuche. Bitte eine Minute warten.")
-    attempts.append(now)
+    queue.append(now)
 
 
 def check_code(rows, code):
@@ -183,16 +192,25 @@ def profile_file(name):
     return vault.ROOT / "accounts" / name / "FinanzDaten.txt"
 
 
+MAX_PENDING = 10
+
+
+def waiting(profile):
+    return profile != vault.FILE and (profile.parent / "pending").exists()
+
+
 @app.post("/api/register")
-def register(body: Password):
+def register(req: Request, body: Password):
     with mutex:
-        throttle()
+        throttle(req, "register")
         name = body.username.lower()
         target = profile_file(name)
         if name == "bestand" or target.parent.exists():
             raise HTTPException(409, "Benutzername bereits vergeben.")
-        if len(body.password) < 12:
-            raise HTTPException(400, "Mindestens zwölf Zeichen als Passwort wählen.")
+        if len(body.password) < 6:
+            raise HTTPException(400, "Mindestens sechs Zeichen als Passwort wählen.")
+        if sum(1 for _ in vault.ROOT.glob("accounts/*/pending")) >= MAX_PENDING:
+            raise HTTPException(429, "Zu viele offene Anfragen. Bitte den Besitzer informieren.")
         token, secret, salt = secrets.token_urlsafe(32), pyotp.random_base32(), secrets.token_bytes(16)
         enrollments[token] = dict(file=target, secret=secret, salt=salt,
             keys=vault.derive(body.password, salt), expires=time.monotonic()+300)
@@ -206,7 +224,7 @@ class Confirm(Code):
 @app.post("/api/register/confirm")
 def confirm(req: Request, res: Response, body: Confirm):
     with mutex:
-        throttle()
+        throttle(req, "confirm")
         entry=enrollments.get(body.token)
         if not entry or entry["expires"] <= time.monotonic():
             raise HTTPException(400,"Einrichtung abgelaufen.")
@@ -217,16 +235,16 @@ def confirm(req: Request, res: Response, body: Confirm):
             raise HTTPException(409,"Name bereits vergeben.")
         check_code(rows,body.code)
         target.parent.mkdir(parents=True,mode=0o700)
+        (target.parent/"pending").touch()
         vault.write(entry["keys"],entry["salt"],rows)
         del enrollments[body.token]
-        issue(req,res,dict(file=target,salt=entry["salt"],keys=entry["keys"]),True)
-        return {"ok":True}
+        return {"ok":True,"pending":True}
 
 
 @app.post("/api/login")
 def login(req: Request, res: Response, body: Password):
     with mutex:
-        throttle()
+        throttle(req, body.username.lower())
         target = profile_file(body.username.lower())
         vault.current_file.set(target)
         if not vault.exists():
@@ -243,6 +261,8 @@ def login(req: Request, res: Response, body: Password):
             raise HTTPException(
                 403, "Authenticator-Einrichtung in der Desktopversion abschließen."
             )
+        if waiting(target):
+            raise HTTPException(403, "Konto wartet auf Freigabe durch den Besitzer.")
         issue(req, res, dict(keys=keys, salt=salt,file=target), False)
         return {"passkey": any(r[0] == "W" for r in rows)}
 
@@ -251,7 +271,7 @@ def login(req: Request, res: Response, body: Password):
 def second(req: Request, res: Response, body: Code):
     with mutex:
         s = session(req, False)
-        throttle()
+        throttle(req, str(s["file"]))
         check_code(vault.read(s["keys"]), body.code)
         issue(req, res, s, True)
         return {"ok": True}
@@ -339,7 +359,7 @@ def finish(mode: str, req: Request, res: Response, body: Credential):
 def reset_passkeys(req: Request, body: Code):
     with mutex:
         s = session(req)
-        throttle()
+        throttle(req, str(s["file"]))
         rows = vault.read(s["keys"])
         check_code(rows, body.code)
         vault.write(s["keys"], s["salt"], [r for r in rows if r[0] != "W"])
@@ -356,6 +376,44 @@ def logout(req: Request, res: Response):
         sessions.pop(req.cookies.get(cookie), None)
     res.delete_cookie(cookie, path="/", secure=secure, httponly=True, samesite="strict")
     return {"ok": True}
+
+
+def owner_session(req):
+    s = session(req)
+    if s["file"] != vault.FILE:
+        raise HTTPException(403, "Nur der Besitzer darf das.")
+    return s
+
+
+class UserAction(BaseModel):
+    name: str = Field(pattern=r"^[a-z0-9_-]{3,48}$")
+    action: str = Field(pattern=r"^(approve|delete)$")
+
+
+@app.get("/api/users")
+def users(req: Request):
+    with mutex:
+        owner_session(req)
+        return {"users": [{"name": p.name, "pending": waiting(p / "x")}
+                          for p in sorted(vault.ROOT.glob("accounts/*")) if p.is_dir()]}
+
+
+@app.post("/api/users")
+def manage_user(req: Request, body: UserAction):
+    with mutex:
+        owner_session(req)
+        target = profile_file(body.name)
+        if target == vault.FILE or not target.parent.is_dir():
+            raise HTTPException(404, "Benutzer unbekannt.")
+        if body.action == "approve":
+            (target.parent / "pending").unlink(missing_ok=True)
+        else:
+            with connections.lock:
+                shutil.rmtree(target.parent)
+            for token in list(sessions):
+                if sessions[token]["file"] == target:
+                    del sessions[token]
+        return {"ok": True}
 
 
 def accounts(rows):
@@ -459,7 +517,7 @@ def book(req: Request, account: str="main"):
                 for file in pending:file.unlink()
         return dict(
             ledger.view(subset), feeds=feeds, fintsReady=bool(os.environ.get("FINTS_PRODUCT_ID")),
-            accounts=accounts(rows), account=account,
+            accounts=accounts(rows), account=account, owner=s["file"] == vault.FILE,
             expiresIn=max(0, int(s["expires"] - time.monotonic())),
             passkeys=sum(r[0] == "W" for r in rows),
         )

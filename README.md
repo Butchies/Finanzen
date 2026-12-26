@@ -11,7 +11,7 @@
 
 **Gezeiten auf dem NAS öffnen:** https://butchies-groove.duckdns.org:8931/ (HTTPS-Port 8931). In der bereits veröffentlichten Android-App unter „Server“ diese vollständige Adresse eintragen.
 
-**NAS-Paket 2.1.1** für die WD My Cloud EX2 Ultra mit OS 5: [BIN herunterladen](downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin). Das Paket verwendet die Anwendung aus 2.1, ARMv7-Python-Pakete und den vorhandenen Apache-Proxy. Der Paketinhalt wurde geprüft. Der Gerätetest steht aus. Bauen mit `sh build-nas.sh`. Für Python 3.9 enthält das NAS-Paket FinTS 5.0.0. Ein echter Bankabruf wurde nicht getestet.
+**NAS-Paket 2.1.3** für die WD My Cloud EX2 Ultra mit OS 5: [BIN herunterladen](downloads/Gezeiten-MyCloudEX2Ultra-OS5.bin). Das Paket verwendet die Anwendung aus 2.1 mit Freischaltung neuer Konten durch den Besitzer und Sperre je Absender und Benutzer, ARMv7-Python-Pakete und den vorhandenen Apache-Proxy. Der Paketinhalt wurde geprüft. Der Gerätetest steht aus. Bauen mit `sh build-nas.sh`. Für Python 3.9 enthält das NAS-Paket FinTS 5.0.0. Ein echter Bankabruf wurde nicht getestet.
 
 ## Bestehende Installation aktualisieren
 
@@ -47,29 +47,20 @@ Die Bilder in `bilder/` zeigen erfundene Beispieldaten.
 
 ## Sinnvolle nächste Änderungen (Stand 26.12.2026, Version 2.1)
 
-Gezeiten läuft im Heimnetz und von unterwegs. Die Punkte unten betreffen Version 2.1 und sind noch nicht umgesetzt.
+Gezeiten läuft im Heimnetz und von unterwegs.
 
-### 1. Freischaltung nur mit Genehmigung des Besitzers
-- Registrierung ist standardmäßig ausgeschaltet.
-- Der Besitzer (Admin) wird einmalig bei der Einrichtung im Heimnetz festgelegt.
-- Neue Konten entstehen nur über einen Einladungscode, den der Besitzer erzeugt (einmal gültig, läuft nach 24 Stunden ab).
-- Jedes neue Konto bleibt gesperrt, bis der Besitzer es in der App freigibt. Vorher kein Login und kein Datenabruf.
-- Der Besitzer sieht alle Konten und kann sie sperren oder löschen.
-- Offene Anfragen sind begrenzt, damit niemand den Server damit füllt.
-
-### 2. Weiterer Schutz
-- Sperre nach Fehlversuchen je Absenderadresse und Benutzer statt für alle gemeinsam.
-- Banking-PIN nicht dauerhaft speichern. Falls der tägliche Abruf sie braucht: Schlüssel getrennt von den Daten aufbewahren und den Abruf je Konto abschaltbar machen.
-
-### 3. Betrieb auf der WD My Cloud EX2 Ultra
-- Basis-Image `arm32v7/debian:bullseye-slim` statt `trixie` (Debian 11 erhält keine Sicherheitsupdates mehr, daher nur Übergangslösung).
-- Container mit `--network host` starten.
-- Serveradresse einstellbar statt fest `den früheren Heimnetz-Host`, auch in Android-App und Windows-Starter.
-- Installationsskript nach `Nas_Prog/Gezeiten` kopieren lassen.
-
-### 4. Bedienung
-- Ersteinrichtung mit QR-Code.
+**Umgesetzt in 2.1.3**
+- Neue Konten bleiben gesperrt, bis der Besitzer (Benutzer `bestand`) sie unter „Anmeldung“ freigibt. Dort lassen sie sich auch löschen. Höchstens 10 offene Anfragen.
+- Sperre nach 15 Versuchen je Minute gilt nur für diesen Absender bei diesem Benutzernamen.
 - Mindestlänge des Passworts 6 Zeichen.
+- PayPal-Datum wird auch mit Python 3.9 gelesen.
+- NAS: Image Debian 11, `--network host`, Port 8931, Installation nach `Nas_Prog/Gezeiten`.
+- Adresse in Android-App und Windows-Starter voreingestellt.
+
+**Noch offen**
+- Banking-PIN und Schlüssel des täglichen Abrufs liegen im selben Datenvolume. Schlüssel getrennt aufbewahren.
+- Debian 11 erhält keine Sicherheitsupdates mehr, daher nur Übergangslösung.
+- Ersteinrichtung mit QR-Code.
 - Ein Kamera-Knopf, der Beleg oder Lohnzettel erkennt und die Werte zur Bestätigung einträgt.
 
 ### 5. Angaben zum Bauen der Server-Datei (.bin)
@@ -138,6 +129,8 @@ Vom Assistenten auf NAS, Handy und Windows nicht selbst getestet. Der Serverstar
 
 ### 8. Prüfergebnis Version 2.1 (26.12.2026)
 
+Stand vor 2.1.3. Behobene Punkte stehen oben unter „Umgesetzt in 2.1.3“.
+
 | Bereich | Befund | Siehe |
 |---|---|---|
 | NAS | Basis-Image `trixie`, kein `--network host`, Adresse fest, Installationsziel `Nas_Prog` statt `Nas_Prog/Gezeiten` | Abschnitt 3 und 5 |
@@ -170,7 +163,5 @@ Android (`sh clients/android/build.sh`; braucht `aapt`, `apksigner`, `zipalign`,
 - Die 1.5.0-App öffnet nur die Serveradresse. Für Updates denselben Signierschlüssel verwenden, sonst muss die alte App vorher deinstalliert werden.
 
 ### 11. Reihenfolge der offenen Arbeiten
-1. Freischaltung nur mit Genehmigung.
-2. NAS-Korrekturen in 2.1 übernehmen.
-3. Kamera-Erkennung und QR-Einrichtung aus 1.5.0 übernehmen.
-4. Neue Server-Datei bauen und auf dem NAS testen.
+1. Server-Datei 2.1.3 auf dem NAS testen.
+2. Kamera-Erkennung und QR-Einrichtung aus 1.5.0 übernehmen.

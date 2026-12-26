@@ -13,8 +13,8 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if vault.exists():
             raise SystemExit("FinanzDaten.txt ist bereits vorhanden.")
-        pw = getpass.getpass("Neues Passwort (mindestens 12 Zeichen): ")
-        if len(pw) < 12 or pw != getpass.getpass("Passwort wiederholen: "):
+        pw = getpass.getpass("Neues Passwort (mindestens 6 Zeichen): ")
+        if len(pw) < 6 or pw != getpass.getpass("Passwort wiederholen: "):
             raise SystemExit("Passwörter zu kurz oder unterschiedlich.")
         secret = pyotp.random_base32()
         print(

@@ -6,6 +6,7 @@ import io
 import json
 import logging
 import os
+import re
 import secrets
 import threading
 import time
@@ -98,7 +99,7 @@ def paypal(config, start, end):
             if info.get("transaction_status")!="S": continue
             amt=info["transaction_amount"]
             if amt["currency_code"]!="EUR": raise ValueError("currency")
-            day=datetime.fromisoformat(info["transaction_initiation_date"].replace("Z","+00:00")).astimezone(BERLIN).date()
+            day=datetime.fromisoformat(re.sub(r"([+-]\d\d)(\d\d)$",r"\1:\2",info["transaction_initiation_date"].replace("Z","+00:00"))).astimezone(BERLIN).date()
             payer=item.get("payer_info",{}); name=payer.get("payer_name",{})
             rows.append([str(day),amt["value"],name.get("alternate_full_name") or payer.get("email_address",""),
                          info.get("transaction_subject") or info.get("transaction_id","")])
@@ -108,7 +109,6 @@ def paypal(config, start, end):
 
 def postbank(config,start,end):
     from fints.client import FinTS3PinTanClient, NeedTANResponse
-    from fints.camt_parser import camt053_to_dict
     product=os.environ.get("FINTS_PRODUCT_ID","").strip()
     if not product:raise ValueError("product")
     c=FinTS3PinTanClient(config["iban"][4:12], config["login"], config["secret"],
@@ -128,6 +128,7 @@ def postbank(config,start,end):
         if target is None: raise ValueError("account")
         records=approved(c.get_transactions(target,start,end))
         if isinstance(records,tuple):
+            from fints.camt_parser import camt053_to_dict
             records=[record for stream in records[0] for record in camt053_to_dict(stream)]
         rows=[]
         for entry in records:

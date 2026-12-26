@@ -501,6 +501,7 @@ function render() {
   );
   const box = $("content");
   if(page===pages[8]){renderBanks(box);return;}
+  if(page===pages[7]&&data.owner)setTimeout(()=>renderUsers().catch(e=>status(e.message)));
   if (page === pages[0]) {
     $("heading").textContent="Kontoverlauf";
     const tx=current().slice().sort((a,b)=>a[0].localeCompare(b[0]));
@@ -667,7 +668,7 @@ $("enroll").onsubmit=handle(async()=>{
  $("newpw").value="";enrollment=r.token;$("seed").textContent=r.secret;$("enroll").hidden=true;$("confirm-enroll").hidden=false;
 });
 $("confirm-enroll").onsubmit=handle(async()=>{
- await api("register/confirm",{token:enrollment,code:$("enroll-code").value});authTab(false);$("enroll-code").value="";await enter();
+ await api("register/confirm",{token:enrollment,code:$("enroll-code").value});authTab(false);$("enroll-code").value="";status("Konto angelegt. Der Besitzer muss es noch freigeben.");
 });
 $("bank-select").onchange=handle(async e=>{
  const next=e.target.value;
@@ -697,6 +698,17 @@ function renderBanks(box){
  const r=await api("accounts",{name:$("bankname").value,kind,suffix:number.slice(-4)});
  $("banknum").value="";showBook(await api("book?account="+encodeURIComponent(r.id)));
  });
+}
+async function renderUsers(){
+ const r=await api("users");
+ if(page!==pages[7]||!data||$("userlist"))return;
+ const box=document.createElement("div");box.id="userlist";
+ box.innerHTML=panel("Benutzer freigeben",r.users.length?r.users.map(u=>'<div class="row"><strong>'+esc(u.name)+'</strong><span>'+(u.pending?"wartet auf Freigabe":"freigegeben")+'</span><span>'+(u.pending?'<button data-user="'+esc(u.name)+'" data-act="approve">Freigeben</button> ':'')+'<button data-user="'+esc(u.name)+'" data-act="delete">Löschen</button></span></div>').join(""):"<p>Keine weiteren Benutzer.</p>");
+ $("content").append(box);
+ box.querySelectorAll("[data-user]").forEach(b=>b.onclick=handle(async()=>{
+  if(b.dataset.act==="delete"&&!confirm("Benutzer "+b.dataset.user+" mit allen Daten löschen?"))return;
+  await api("users",{name:b.dataset.user,action:b.dataset.act});render();
+ }));
 }
 function rowBank(a){return '<div class="row"><strong>'+esc(a[1])+'</strong><span>'+esc(a[2])+' '+esc(a[3]?'•••• '+a[3]:'')+'</span></div>';}
 api("book")
