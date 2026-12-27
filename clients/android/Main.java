@@ -30,6 +30,11 @@ public class Main extends Activity {
  }
  protected void onActivityResult(int request,int result,Intent intent){
   super.onActivityResult(request,result,intent);
+  if(request==9){
+   ValueCallback<Uri[]> cb=fileCb;fileCb=null;if(cb==null)return;
+   Uri u=(result==RESULT_OK&&intent!=null)?intent.getData():null;
+   cb.onReceiveValue(u!=null?new Uri[]{u}:null);return;
+  }
   if(request!=8)return;
   try{if(result==RESULT_OK&&intent!=null&&exportBytes!=null)try(OutputStream out=getContentResolver().openOutputStream(intent.getData())){out.write(exportBytes);}}
   catch(IOException e){Toast.makeText(this,"Speichern fehlgeschlagen",Toast.LENGTH_LONG).show();}
@@ -41,6 +46,7 @@ public class Main extends Activity {
  private String origin;
  private boolean unlocked,foreground;
  private PermissionRequest pendingCamera;
+ private ValueCallback<Uri[]> fileCb;
  private static final int STRONG=BiometricManager.Authenticators.BIOMETRIC_STRONG;
  public void onCreate(Bundle state){
   super.onCreate(state); getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -111,6 +117,18 @@ public class Main extends Activity {
     else{pendingCamera=r;requestPermissions(new String[]{android.Manifest.permission.CAMERA},7);}
    }
    public void onPermissionRequestCanceled(PermissionRequest r){if(pendingCamera==r)pendingCamera=null;}
+   /* 2.2.1: Dateiauswahl (CSV-Import bei Postbank/PayPal) – ohne diese Methode passiert beim Tippen auf „Datei auswählen“ nichts */
+   public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
+    if(!unlocked||!foreground){cb.onReceiveValue(null);return true;}
+    if(fileCb!=null)fileCb.onReceiveValue(null);
+    fileCb=cb;
+    try{
+     Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+      .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values","text/plain","application/csv","application/vnd.ms-excel","application/octet-stream"});
+     startActivityForResult(i,9);
+    }catch(Exception e){fileCb=null;cb.onReceiveValue(null);Toast.makeText(Main.this,"Dateiauswahl nicht verfügbar",Toast.LENGTH_LONG).show();}
+    return true;
+   }
   });
   web.loadUrl(origin+"/");
  }
